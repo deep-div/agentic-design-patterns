@@ -21,7 +21,15 @@ class LLMLoggingMiddleware(AgentMiddleware):
         self.agent_name = agent_name
 
     def wrap_model_call(self, request, handler):
-        logger.info(f"[{self.agent_name}] LLM request: messages={_dump_messages(request.messages)}")
+        request_tool_names = [
+            tc["name"]
+            for message in request.messages
+            for tc in getattr(message, "tool_calls", None) or []
+        ]
+        tools_prefix = f"[{request_tool_names}] " if request_tool_names else ""
+        logger.info(
+            f"[{self.agent_name}] LLM request: {tools_prefix}messages={_dump_messages(request.messages)}"
+        )
         response = handler(request)
         tool_calls = [
             {"name": tc["name"], "args": tc["args"]}

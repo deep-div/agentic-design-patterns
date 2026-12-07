@@ -17,35 +17,35 @@ def _last_message_text(result: dict) -> str:
 
 
 @tool
-def flight_agent_tool(query: str) -> str:
+def delegate_to_flight_agent(query: str) -> str:
     """Delegate a flight-related question to the flight agent."""
     result = flight_agent.invoke({"messages": [{"role": "user", "content": query}]})
     return _last_message_text(result)
 
 
 @tool
-def content_agent_tool(query: str) -> str:
+def delegate_to_content_agent(query: str) -> str:
     """Delegate a question about books, papers, or reports to the content agent."""
     result = content_agent.invoke({"messages": [{"role": "user", "content": query}]})
     return _last_message_text(result)
 
 
 @tool
-def news_agent_tool(query: str) -> str:
+def delegate_to_news_agent(query: str) -> str:
     """Delegate a news-related question to the news agent."""
     result = news_agent.invoke({"messages": [{"role": "user", "content": query}]})
     return _last_message_text(result)
 
 
 @tool
-def restaurant_agent_tool(query: str) -> str:
+def delegate_to_restaurant_agent(query: str) -> str:
     """Delegate a restaurant-related question to the restaurant agent."""
     result = restaurant_agent.invoke({"messages": [{"role": "user", "content": query}]})
     return _last_message_text(result)
 
 
 @tool
-def commerce_agent_tool(query: str) -> str:
+def delegate_to_commerce_agent(query: str) -> str:
     """Delegate a product/commerce-related question to the commerce agent."""
     result = commerce_agent.invoke({"messages": [{"role": "user", "content": query}]})
     return _last_message_text(result)
@@ -55,12 +55,12 @@ SUPERVISOR_PROMPT = (
     "You are the supervisor agent. You have direct access to web_search "
     "and weather tools for general web and weather questions. For "
     "everything else, delegate to the specialist sub-agent that owns the "
-    "domain: flight_agent_tool for flights, content_agent_tool for "
-    "books/papers/reports, news_agent_tool for news, "
-    "restaurant_agent_tool for restaurants, and commerce_agent_tool for "
-    "products. Reason about which tool fits the question, call it, and "
-    "combine results into a single clear answer. Delegate rather than "
-    "answering domain questions yourself.\n\n"
+    "domain: delegate_to_flight_agent for flights, delegate_to_content_agent "
+    "for books/papers/reports, delegate_to_news_agent for news, "
+    "delegate_to_restaurant_agent for restaurants, and "
+    "delegate_to_commerce_agent for products. Reason about which tool fits "
+    "the question, call it, and combine results into a single clear answer. "
+    "Delegate rather than answering domain questions yourself.\n\n"
     "Sub-agents are stateless: each one only sees the single task string "
     "you pass it, not the rest of this conversation. Before calling a "
     "sub-agent tool, write that string as a self-contained task — pull in "
@@ -79,11 +79,11 @@ SUPERVISOR_PROMPT = (
 SUPERVISOR_TOOLS = [
     web_search,
     weather,
-    flight_agent_tool,
-    content_agent_tool,
-    news_agent_tool,
-    restaurant_agent_tool,
-    commerce_agent_tool,
+    delegate_to_flight_agent,
+    delegate_to_content_agent,
+    delegate_to_news_agent,
+    delegate_to_restaurant_agent,
+    delegate_to_commerce_agent,
 ]
 
 supervisor = create_agent(

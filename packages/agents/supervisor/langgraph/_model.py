@@ -23,9 +23,8 @@ class LLMLoggingMiddleware(AgentMiddleware):
             for message in response.result
             for tc in getattr(message, "tool_calls", None) or []
         ]
-        logger.info(f"[{self.agent_name}] LLM result: messages={response.result!r}")
-        if tool_calls:
-            logger.info(f"[{self.agent_name}] LLM tools: {tool_calls!r}")
+        tools_prefix = f"tools_called={tool_calls!r}" if tool_calls else ""
+        logger.info(f"[{self.agent_name}] LLM response: {tools_prefix} messages={response.result!r}")
         return response
 
 

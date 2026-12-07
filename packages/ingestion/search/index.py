@@ -10,10 +10,6 @@ DATASETS_DIR = Path(__file__).resolve().parents[1] / "datasets"
 DB_DIR = Path(__file__).resolve().parents[3] / "storage" / "ingestion"
 
 TEXT_FIELDS = {
-    "articles": [
-        "title", "slug", "summary", "content", "author", "category", "tags",
-        "coverImageUrl", "status", "publishedAt", "createdAt", "updatedAt",
-    ],
     "books": ["title", "author", "genre", "tags"],
     "flights": [
         "flight_number", "airline", "operated_by", "origin", "destination",

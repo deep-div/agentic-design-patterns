@@ -3,7 +3,7 @@ from langchain.agents import create_agent
 from packages.integrations.langchain.openai import llm
 from packages.integrations.langchain.tools import search_products
 
-from ._model import with_parallel_tool_calls
+from ._model import LLMLoggingMiddleware, MaxIterationsMiddleware, ParallelToolCallsMiddleware
 
 COMMERCE_AGENT_PROMPT = (
     "You are the commerce agent. You help with questions about products — "
@@ -17,8 +17,13 @@ COMMERCE_AGENT_PROMPT = (
 COMMERCE_AGENT_TOOLS = [search_products]
 
 commerce_agent = create_agent(
-    model=with_parallel_tool_calls(llm, COMMERCE_AGENT_TOOLS),
+    model=llm,
     tools=COMMERCE_AGENT_TOOLS,
     system_prompt=COMMERCE_AGENT_PROMPT,
+    middleware=[
+        MaxIterationsMiddleware(max_iterations=2),
+        ParallelToolCallsMiddleware(),
+        LLMLoggingMiddleware("commerce_agent"),
+    ],
     name="commerce_agent",
 )

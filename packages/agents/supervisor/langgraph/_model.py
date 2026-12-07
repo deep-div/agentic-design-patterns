@@ -1,3 +1,74 @@
-def with_parallel_tool_calls(llm, tools):
-    """Enable parallel tool calls only when more than one tool is bound."""
-    return llm.bind(parallel_tool_calls=True) if len(tools) > 1 else llm
+from typing import Annotated, Any, NotRequired
+
+from langchain.agents.middleware.types import AgentMiddleware, AgentState, PrivateStateAttr
+from langgraph.channels.untracked_value import UntrackedValue
+from langgraph.runtime import Runtime
+
+from packages.core.logger import logger
+
+
+class LLMLoggingMiddleware(AgentMiddleware):
+    """Logs every LLM request and response made by the agent, including which
+    agent is running and any tool calls it made."""
+
+    def __init__(self, agent_name: str) -> None:
+        super().__init__()
+        self.agent_name = agent_name
+
+    def wrap_model_call(self, request, handler):
+        logger.info(f"[{self.agent_name}] LLM request: messages={request.messages!r}")
+        response = handler(request)
+        tool_calls = [
+            {"name": tc["name"], "args": tc["args"]}
+            for message in response.result
+            for tc in getattr(message, "tool_calls", None) or []
+        ]
+        logger.info(f"[{self.agent_name}] LLM response: messages={response.result!r}")
+        if tool_calls:
+            logger.info(f"[{self.agent_name}] tools called: {tool_calls!r}")
+        return response
+
+
+class _IterationState(AgentState):
+    run_iteration_count: NotRequired[Annotated[int, UntrackedValue, PrivateStateAttr]]
+
+
+class MaxIterationsMiddleware(AgentMiddleware):
+    """Caps the agent's reasoning loop at `max_iterations` model calls per run.
+
+    On the last allowed iteration, tools are stripped from the model request so
+    the model can't call another tool and is forced to answer with whatever it
+    has gathered so far, instead of being cut off mid-task.
+    """
+
+    state_schema = _IterationState
+
+    def __init__(self, max_iterations: int) -> None:
+        super().__init__()
+        self.max_iterations = max_iterations
+
+    def wrap_model_call(self, request, handler):
+        iteration = request.state.get("run_iteration_count", 0)
+        if iteration >= self.max_iterations - 1:
+            request = request.override(tools=[], tool_choice=None)
+        return handler(request)
+
+    def after_model(self, state: _IterationState, runtime: Runtime) -> dict[str, Any] | None:
+        return {"run_iteration_count": state.get("run_iteration_count", 0) + 1}
+
+
+
+class ParallelToolCallsMiddleware(AgentMiddleware):
+    """Enables parallel tool calls only when the request actually has more than
+    one tool bound at call time. Must run after `MaxIterationsMiddleware` (later
+    in the `middleware=[...]` list) so it sees the final, possibly tool-stripped
+    request — otherwise the forced tool-free final call would still carry
+    `parallel_tool_calls=True`, which the API rejects when no tools are present.
+    """
+
+    def wrap_model_call(self, request, handler):
+        if len(request.tools) > 1:
+            request = request.override(
+                model_settings={**request.model_settings, "parallel_tool_calls": True}
+            )
+        return handler(request)

@@ -8,7 +8,6 @@ from packages.ingestion.search.weather import get_weather
 
 MAX_QUERIES_WEB = 1
 MAX_QUERIES_WEATHER = 4
-MAX_QUERIES_ARTICLES = 4
 MAX_QUERIES_BOOKS = 4
 MAX_QUERIES_FLIGHTS = 4
 MAX_QUERIES_NEWS = 4
@@ -50,7 +49,7 @@ def _grouped_search(queries: list[str], dataset: str, max_queries: int, limit: i
     "Live keyword search across the open web via LangSearch. Use this when "
     "the question needs current/real-world information that isn't in the "
     "ingested datasets — news events, general facts, documentation, "
-    "anything outside articles/books/flights/news/papers/products/reports/"
+    "anything outside books/flights/news/papers/products/reports/"
     "restaurants. Returns a list of web page results (title, url, snippet). "
     "`limit` caps how many results come back (default 10). "
     f"Takes a single query (max {MAX_QUERIES_WEB}) — unlike the dataset "
@@ -76,23 +75,6 @@ def web_search(query: str, limit: int = 10) -> list[dict]:
 def weather(locations: list[str], days: int = 1) -> list[dict]:
     locations = locations[:MAX_QUERIES_WEATHER]
     return [get_weather(location, days) for location in locations]
-
-
-@tool(description=(
-    "Search over the articles dataset. "
-    "Each article record contains: title, slug, summary, content, author, "
-    "category, tags, coverImageUrl, status, publishedAt, createdAt, updatedAt. "
-    f"Pass up to {MAX_QUERIES_ARTICLES} search queries at once (extra ones "
-    f"beyond {MAX_QUERIES_ARTICLES} are ignored). Use multiple queries when "
-    "the question has more than one angle worth searching separately — e.g. "
-    "different phrasings, synonyms, a broader vs. a narrower keyword set, or "
-    "distinct sub-topics/entities mentioned in the request — rather than "
-    "cramming everything into one long query. Results are returned grouped "
-    "by query, so it's clear which query surfaced which result; a result "
-    "already shown under an earlier query is not repeated."
-))
-def search_articles(queries: list[str], limit: int = 10) -> list[dict]:
-    return _grouped_search(queries, "articles", MAX_QUERIES_ARTICLES, limit)
 
 
 @tool(description=(

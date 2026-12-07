@@ -3,7 +3,7 @@ from langchain.agents import create_agent
 from packages.integrations.langchain.openai import llm
 from packages.integrations.langchain.tools import search_restaurants
 
-from ._model import with_parallel_tool_calls
+from ._model import LLMLoggingMiddleware, MaxIterationsMiddleware, ParallelToolCallsMiddleware
 
 RESTAURANT_AGENT_PROMPT = (
     "You are the restaurant agent. You help with questions about "
@@ -17,8 +17,13 @@ RESTAURANT_AGENT_PROMPT = (
 RESTAURANT_AGENT_TOOLS = [search_restaurants]
 
 restaurant_agent = create_agent(
-    model=with_parallel_tool_calls(llm, RESTAURANT_AGENT_TOOLS),
+    model=llm,
     tools=RESTAURANT_AGENT_TOOLS,
     system_prompt=RESTAURANT_AGENT_PROMPT,
+    middleware=[
+        MaxIterationsMiddleware(max_iterations=2),
+        ParallelToolCallsMiddleware(),
+        LLMLoggingMiddleware("restaurant_agent"),
+    ],
     name="restaurant_agent",
 )

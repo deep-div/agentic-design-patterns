@@ -9,7 +9,7 @@ from .content_agent import content_agent
 from .flight_agent import flight_agent
 from .news_agent import news_agent
 from .restaurant_agent import restaurant_agent
-from ._model import with_parallel_tool_calls
+from ._model import LLMLoggingMiddleware, MaxIterationsMiddleware, ParallelToolCallsMiddleware
 
 
 def _last_message_text(result: dict) -> str:
@@ -25,7 +25,7 @@ def flight_agent_tool(query: str) -> str:
 
 @tool
 def content_agent_tool(query: str) -> str:
-    """Delegate a question about articles, books, papers, or reports to the content agent."""
+    """Delegate a question about books, papers, or reports to the content agent."""
     result = content_agent.invoke({"messages": [{"role": "user", "content": query}]})
     return _last_message_text(result)
 
@@ -56,7 +56,7 @@ SUPERVISOR_PROMPT = (
     "and weather tools for general web and weather questions. For "
     "everything else, delegate to the specialist sub-agent that owns the "
     "domain: flight_agent_tool for flights, content_agent_tool for "
-    "articles/books/papers/reports, news_agent_tool for news, "
+    "books/papers/reports, news_agent_tool for news, "
     "restaurant_agent_tool for restaurants, and commerce_agent_tool for "
     "products. Reason about which tool fits the question, call it, and "
     "combine results into a single clear answer. Delegate rather than "
@@ -81,8 +81,13 @@ SUPERVISOR_TOOLS = [
 ]
 
 supervisor = create_agent(
-    model=with_parallel_tool_calls(llm, SUPERVISOR_TOOLS),
+    model=llm,
     tools=SUPERVISOR_TOOLS,
     system_prompt=SUPERVISOR_PROMPT,
+    middleware=[
+        MaxIterationsMiddleware(max_iterations=3),
+        ParallelToolCallsMiddleware(),
+        LLMLoggingMiddleware("supervisor"),
+    ],
     name="supervisor",
 )

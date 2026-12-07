@@ -3,7 +3,7 @@ from langchain.agents import create_agent
 from packages.integrations.langchain.openai import llm
 from packages.integrations.langchain.tools import search_flights
 
-from ._model import with_parallel_tool_calls
+from ._model import LLMLoggingMiddleware, MaxIterationsMiddleware, ParallelToolCallsMiddleware
 
 FLIGHT_AGENT_PROMPT = (
     "You are the flight agent. You help with flight-related questions — "
@@ -17,8 +17,13 @@ FLIGHT_AGENT_PROMPT = (
 FLIGHT_AGENT_TOOLS = [search_flights]
 
 flight_agent = create_agent(
-    model=with_parallel_tool_calls(llm, FLIGHT_AGENT_TOOLS),
+    model=llm,
     tools=FLIGHT_AGENT_TOOLS,
     system_prompt=FLIGHT_AGENT_PROMPT,
+    middleware=[
+        MaxIterationsMiddleware(max_iterations=2),
+        ParallelToolCallsMiddleware(),
+        LLMLoggingMiddleware("flight_agent"),
+    ],
     name="flight_agent",
 )

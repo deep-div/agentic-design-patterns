@@ -1,0 +1,24 @@
+from langchain.agents import create_agent
+
+from packages.integrations.langchain.azure import llm
+from packages.integrations.langchain.tools import search_flights
+
+from ._model import with_parallel_tool_calls
+
+FLIGHT_AGENT_PROMPT = (
+    "You are the flight agent. You help with flight-related questions — "
+    "routes, airlines, schedules, layovers, aircraft, and flight status. "
+    "Use the search_flights tool to look up flights before answering; "
+    "reason about which queries to run, call the tool, then answer from "
+    "the results. If the dataset has nothing relevant, say so instead of "
+    "guessing."
+)
+
+FLIGHT_AGENT_TOOLS = [search_flights]
+
+flight_agent = create_agent(
+    model=with_parallel_tool_calls(llm, FLIGHT_AGENT_TOOLS),
+    tools=FLIGHT_AGENT_TOOLS,
+    system_prompt=FLIGHT_AGENT_PROMPT,
+    name="flight_agent",
+)

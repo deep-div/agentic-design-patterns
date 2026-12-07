@@ -28,13 +28,13 @@ checkpointer = SqliteSaver(_conn)
 workflow = graph_builder.compile(checkpointer=checkpointer)
 
 
-def run(query: str, thread_id: str) -> str:
-    config = {"configurable": {"thread_id": thread_id}}
+def run(query: str, conversation_id: str) -> str:
+    config = {"configurable": {"thread_id": conversation_id}}
     result = workflow.invoke({"messages": [{"role": "user", "content": query}]}, config)
     return result["messages"][-1].content
 
 
 if __name__ == "__main__":
-    thread_id = "demo-conversation-1"
-    print(run("I'm traveling with my 2 kids, prefer morning flights, business class only.", thread_id))
-    print(run("Find me a flight to Tokyo.", thread_id))
+    conversation_id = "demo-conversation-1"
+    print(run("I'm traveling with my 2 kids, prefer morning flights, business class only.", conversation_id))
+    print(run("Find me a flight to Tokyo.", conversation_id))

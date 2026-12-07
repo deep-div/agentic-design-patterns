@@ -9,7 +9,12 @@ from .content_agent import content_agent
 from .flight_agent import flight_agent
 from .news_agent import news_agent
 from .restaurant_agent import restaurant_agent
-from ._model import LLMLoggingMiddleware, MaxIterationsMiddleware, ParallelToolCallsMiddleware
+from ._model import (
+    LLMLoggingMiddleware,
+    MaxIterationsMiddleware,
+    NoDuplicateToolCallsMiddleware,
+    ParallelToolCallsMiddleware,
+)
 
 
 def _last_message_text(result: dict) -> str:
@@ -93,7 +98,8 @@ supervisor = create_agent(
     middleware=[
         MaxIterationsMiddleware(max_iterations=3),
         ParallelToolCallsMiddleware(),
-        LLMLoggingMiddleware("supervisor"),
+        NoDuplicateToolCallsMiddleware(),
+        LLMLoggingMiddleware("supervisor_agent"),
     ],
     name="supervisor",
 )

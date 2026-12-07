@@ -67,7 +67,13 @@ SUPERVISOR_PROMPT = (
     "every relevant detail the user has given so far in this conversation "
     "(preferences, constraints, prior answers, names, dates, budgets, "
     "etc.) that the sub-agent would need to answer well. Never assume the "
-    "sub-agent remembers anything from earlier turns."
+    "sub-agent remembers anything from earlier turns.\n\n"
+    "Only describe or attribute results to a tool you actually called this "
+    "turn. Never claim you checked the web, a dataset, or any other source "
+    "unless you called the matching tool and got a result back — if you "
+    "didn't call web_search, don't say you included web results; if you "
+    "didn't call a sub-agent, don't claim its domain is covered. Answer "
+    "only from what you actually retrieved."
 )
 
 SUPERVISOR_TOOLS = [

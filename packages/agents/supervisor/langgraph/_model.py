@@ -28,17 +28,11 @@ class LLMLoggingMiddleware(AgentMiddleware):
             for message in response.result
             for tc in getattr(message, "tool_calls", None) or []
         ]
-        parts = []
-        if tool_calls:
-            parts.append(f"tools_called={json.dumps(tool_calls, indent=2, default=str)}")
-        web_search_call = next((tc for tc in tool_calls if tc["name"] == "web_search"), None)
-        if web_search_call:
-            parts.append(f"web_search_args={json.dumps(web_search_call['args'], indent=2, default=str)}")
-        weather_call = next((tc for tc in tool_calls if tc["name"] == "weather"), None)
-        if weather_call:
-            parts.append(f"weather_args={json.dumps(weather_call['args'], indent=2, default=str)}")
-        prefix = " ".join(parts) + " " if parts else ""
-        logger.info(f"[{self.agent_name}] LLM response: {prefix}messages={_dump_messages(response.result)}")
+        for tc in tool_calls:
+            logger.info(
+                f"[{self.agent_name}] [{tc['name']}] args={json.dumps(tc['args'], indent=2, default=str)}"
+            )
+        logger.info(f"[{self.agent_name}] LLM response: messages={_dump_messages(response.result)}")
         return response
 
 

@@ -1,6 +1,6 @@
 from langchain.agents import create_agent
 
-from packages.integrations.langchain.azure import llm
+from packages.integrations.langchain.openai import llm
 from packages.integrations.langchain.tools import search_restaurants
 
 from ._model import with_parallel_tool_calls

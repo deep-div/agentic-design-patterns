@@ -1,7 +1,7 @@
 from langchain.agents import create_agent
 from langchain_core.tools import tool
 
-from packages.integrations.langchain.azure import llm
+from packages.integrations.langchain.openai import llm
 from packages.integrations.langchain.tools import weather, web_search
 
 from .commerce_agent import commerce_agent
@@ -60,7 +60,14 @@ SUPERVISOR_PROMPT = (
     "restaurant_agent_tool for restaurants, and commerce_agent_tool for "
     "products. Reason about which tool fits the question, call it, and "
     "combine results into a single clear answer. Delegate rather than "
-    "answering domain questions yourself."
+    "answering domain questions yourself.\n\n"
+    "Sub-agents are stateless: each one only sees the single task string "
+    "you pass it, not the rest of this conversation. Before calling a "
+    "sub-agent tool, write that string as a self-contained task — pull in "
+    "every relevant detail the user has given so far in this conversation "
+    "(preferences, constraints, prior answers, names, dates, budgets, "
+    "etc.) that the sub-agent would need to answer well. Never assume the "
+    "sub-agent remembers anything from earlier turns."
 )
 
 SUPERVISOR_TOOLS = [

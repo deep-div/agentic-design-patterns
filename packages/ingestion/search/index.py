@@ -4,7 +4,7 @@ from pathlib import Path
 import lancedb
 from lancedb.index import FTS
 
-from packages.clients.huggingface.embeddings import embed_batch
+from packages.clients.azure.embeddings import embed_batch
 
 DATASETS_DIR = Path(__file__).resolve().parents[1] / "datasets"
 DB_DIR = Path(__file__).resolve().parents[3] / "storage" / "ingestion"

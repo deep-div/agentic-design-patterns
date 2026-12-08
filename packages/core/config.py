@@ -14,5 +14,10 @@ class Settings(BaseSettings):
     huggingface_token: str
     web_search_key: str
     weather_key: str
+
+    embedding_model: str
+    embeddings_endpoint: str
+    embeddings_key: str
+    embeddings_api_version: str
     
 settings = Settings()

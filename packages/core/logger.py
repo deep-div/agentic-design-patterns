@@ -8,7 +8,7 @@ from rich.color import ColorSystem
 from rich.style import Style
 import sys
 
-request_id_var: ContextVar[str] = ContextVar("request_id", default=None)
+request_id_var: ContextVar[str] = ContextVar("request_id", default="")
 MAX_LOG_LINES = 10000
 
 

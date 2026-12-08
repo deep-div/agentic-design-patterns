@@ -8,8 +8,15 @@ from langgraph.runtime import Runtime
 from packages.core.logger import logger
 
 
+_MESSAGE_FIELDS = ("type", "name", "content", "tool_calls")
+
+
 def _dump_messages(messages) -> str:
-    return json.dumps([m.model_dump() for m in messages], indent=2, default=str)
+    dumped = [
+        {k: v for k, v in m.model_dump().items() if k in _MESSAGE_FIELDS and v}
+        for m in messages
+    ]
+    return json.dumps(dumped, indent=2, default=str)
 
 
 class LLMLoggingMiddleware(AgentMiddleware):
@@ -21,26 +28,29 @@ class LLMLoggingMiddleware(AgentMiddleware):
         self.agent_name = agent_name
 
     def wrap_model_call(self, request, handler):
-        request_tool_names = [
-            tc["name"]
-            for message in request.messages
-            for tc in getattr(message, "tool_calls", None) or []
-        ]
-        tools_prefix = f"[{request_tool_names}] " if request_tool_names else ""
-        logger.info(
-            f"[{self.agent_name}] LLM request: {tools_prefix}messages={_dump_messages(request.messages)}"
-        )
+        logger.info(json.dumps({
+            "event": "LLM request",
+            "messages": json.loads(_dump_messages(request.messages)),
+        }, default=str))
         response = handler(request)
-        tool_calls = [
+        response_tool_calls = [
             {"name": tc["name"], "args": tc["args"]}
             for message in response.result
             for tc in getattr(message, "tool_calls", None) or []
         ]
-        for tc in tool_calls:
-            logger.info(
-                f"[{self.agent_name}] [{tc['name']}] args={json.dumps(tc['args'], indent=2, default=str)}"
-            )
-        logger.info(f"[{self.agent_name}] LLM response: messages={_dump_messages(response.result)}")
+        logger.info(json.dumps({
+            "event": "LLM response",
+            "agent": self.agent_name,
+            "response_type": "tool_call" if response_tool_calls else "final",
+            "messages": json.loads(_dump_messages(response.result)),
+        }, default=str))
+        for tc in response_tool_calls:
+            logger.info(json.dumps({
+                "event": "LLM response tool call",
+                "agent": self.agent_name,
+                "name": tc["name"],
+                "args": tc["args"],
+            }, default=str))
         return response
 
 

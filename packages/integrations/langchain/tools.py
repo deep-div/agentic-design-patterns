@@ -6,6 +6,8 @@ from packages.ingestion.search.query import search_hybrid
 from packages.ingestion.search.web import search_web
 from packages.ingestion.search.weather import get_weather
 
+LIMIT = 10
+
 MAX_QUERIES_WEB = 1
 MAX_QUERIES_WEATHER = 2
 MAX_QUERIES_BOOKS = 2
@@ -22,7 +24,7 @@ def _dedup_key(record: dict) -> str:
     return json.dumps(record, sort_keys=True)
 
 
-def _grouped_search(queries: list[str], dataset: str, max_queries: int, limit: int) -> list[dict]:
+def _grouped_search(queries: list[str], dataset: str, max_queries: int) -> list[dict]:
     """Run hybrid search once per query (capped at max_queries), keeping each
     query's candidates in their own group so it's clear which query surfaced
     which result. A candidate already shown under an earlier query is skipped
@@ -32,7 +34,7 @@ def _grouped_search(queries: list[str], dataset: str, max_queries: int, limit: i
     groups: list[dict] = []
 
     for query in queries:
-        hits = search_hybrid(query, dataset, limit)
+        hits = search_hybrid(query, dataset, LIMIT)
         fresh = []
         for record in hits:
             key = _dedup_key(record)
@@ -51,13 +53,12 @@ def _grouped_search(queries: list[str], dataset: str, max_queries: int, limit: i
     "ingested datasets — news events, general facts, documentation, "
     "anything outside books/flights/news/papers/products/reports/"
     "restaurants. Returns a list of web page results (title, url, snippet). "
-    "`limit` caps how many results come back (default 10). "
     f"Takes a single query (max {MAX_QUERIES_WEB}) — unlike the dataset "
     "search tools, this does not fuse multiple queries; call it again with "
     "a reformulated query if the first search doesn't return what's needed."
 ))
-def web_search(query: str, limit: int = 10) -> list[dict]:
-    return search_web(query, limit)
+def web_search(query: str) -> list[dict]:
+    return search_web(query, LIMIT)
  
 
 @tool(description=(
@@ -87,8 +88,8 @@ def weather(locations: list[str], days: int = 1) -> list[dict]:
     "same request — instead of one long combined query. Results from all "
     "results are grouped by query, so it's clear which query surfaced which result; a result already shown under an earlier query is not repeated."
 ))
-def search_books(queries: list[str], limit: int = 10) -> list[dict]:
-    return _grouped_search(queries, "books", MAX_QUERIES_BOOKS, limit)
+def search_books(queries: list[str]) -> list[dict]:
+    return _grouped_search(queries, "books", MAX_QUERIES_BOOKS)
 
 
 @tool(description=(
@@ -102,8 +103,8 @@ def search_books(queries: list[str], limit: int = 10) -> list[dict]:
     "by airline, one by flight number or time window — instead of one long "
     "combined query. Results are returned grouped by query, so it's clear which query surfaced which result; a result already shown under an earlier query is not repeated."
 ))
-def search_flights(queries: list[str], limit: int = 10) -> list[dict]:
-    return _grouped_search(queries, "flights", MAX_QUERIES_FLIGHTS, limit)
+def search_flights(queries: list[str]) -> list[dict]:
+    return _grouped_search(queries, "flights", MAX_QUERIES_FLIGHTS)
 
 
 @tool(description=(
@@ -118,8 +119,8 @@ def search_flights(queries: list[str], limit: int = 10) -> list[dict]:
     "per sub-topic — instead of one long combined query. Results from all "
     "results are grouped by query, so it's clear which query surfaced which result; a result already shown under an earlier query is not repeated."
 ))
-def search_news(queries: list[str], limit: int = 10) -> list[dict]:
-    return _grouped_search(queries, "news", MAX_QUERIES_NEWS, limit)
+def search_news(queries: list[str]) -> list[dict]:
+    return _grouped_search(queries, "news", MAX_QUERIES_NEWS)
 
 
 @tool(description=(
@@ -134,8 +135,8 @@ def search_news(queries: list[str], limit: int = 10) -> list[dict]:
     "query, so it's clear which query surfaced which result; a result "
     "already shown under an earlier query is not repeated."
 ))
-def search_papers(queries: list[str], limit: int = 10) -> list[dict]:
-    return _grouped_search(queries, "papers", MAX_QUERIES_PAPERS, limit)
+def search_papers(queries: list[str]) -> list[dict]:
+    return _grouped_search(queries, "papers", MAX_QUERIES_PAPERS)
 
 
 @tool(description=(
@@ -148,8 +149,8 @@ def search_papers(queries: list[str], limit: int = 10) -> list[dict]:
     "query, and a feature/keyword-based query — instead of one long "
     "combined query. Results are returned grouped by query, so it's clear which query surfaced which result; a result already shown under an earlier query is not repeated."
 ))
-def search_products(queries: list[str], limit: int = 10) -> list[dict]:
-    return _grouped_search(queries, "products", MAX_QUERIES_PRODUCTS, limit)
+def search_products(queries: list[str]) -> list[dict]:
+    return _grouped_search(queries, "products", MAX_QUERIES_PRODUCTS)
 
 
 @tool(description=(
@@ -162,8 +163,8 @@ def search_products(queries: list[str], limit: int = 10) -> list[dict]:
     "report-type query, and a topic/keyword query — instead of one long "
     "combined query. Results are returned grouped by query, so it's clear which query surfaced which result; a result already shown under an earlier query is not repeated."
 ))
-def search_reports(queries: list[str], limit: int = 10) -> list[dict]:
-    return _grouped_search(queries, "reports", MAX_QUERIES_REPORTS, limit)
+def search_reports(queries: list[str]) -> list[dict]:
+    return _grouped_search(queries, "reports", MAX_QUERIES_REPORTS)
 
 
 @tool(description=(
@@ -176,5 +177,5 @@ def search_reports(queries: list[str], limit: int = 10) -> list[dict]:
     "dish-based query, and a location-based query — instead of one long "
     "combined query. Results are returned grouped by query, so it's clear which query surfaced which result; a result already shown under an earlier query is not repeated."
 ))
-def search_restaurants(queries: list[str], limit: int = 10) -> list[dict]:
-    return _grouped_search(queries, "restaurants", MAX_QUERIES_RESTAURANTS, limit)
+def search_restaurants(queries: list[str]) -> list[dict]:
+    return _grouped_search(queries, "restaurants", MAX_QUERIES_RESTAURANTS)

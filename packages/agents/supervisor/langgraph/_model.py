@@ -38,12 +38,14 @@ class LLMLoggingMiddleware(AgentMiddleware):
             for message in response.result
             for tc in getattr(message, "tool_calls", None) or []
         ]
-        logger.info(json.dumps({
-            "event": "LLM response",
-            "agent": self.agent_name,
-            "response_type": "tool_call" if response_tool_calls else "final",
-            "messages": json.loads(_dump_messages(response.result)),
-        }, default=str))
+        has_content = any(getattr(message, "content", None) for message in response.result)
+        if has_content or not response_tool_calls:
+            logger.info(json.dumps({
+                "event": "LLM response",
+                "agent": self.agent_name,
+                "response_type": "tool_call" if response_tool_calls else "final",
+                "messages": json.loads(_dump_messages(response.result)),
+            }, default=str))
         for tc in response_tool_calls:
             logger.info(json.dumps({
                 "event": "LLM response tool call",

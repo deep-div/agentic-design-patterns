@@ -11,14 +11,6 @@ from packages.core.logger import logger
 _MESSAGE_FIELDS = ("type", "name", "content", "tool_calls")
 
 
-def _dump_messages(messages) -> str:
-    dumped = [
-        {k: v for k, v in m.model_dump().items() if k in _MESSAGE_FIELDS and v}
-        for m in messages
-    ]
-    return json.dumps(dumped, indent=2, default=str)
-
-
 class LLMLoggingMiddleware(AgentMiddleware):
     """Logs every LLM request and response made by the agent, including which
     agent is running and any tool calls it made."""
@@ -123,3 +115,11 @@ class ParallelToolCallsMiddleware(AgentMiddleware):
                 model_settings={**request.model_settings, "parallel_tool_calls": True}
             )
         return handler(request)
+    
+
+def _dump_messages(messages) -> str:
+    dumped = [
+        {k: v for k, v in m.model_dump().items() if k in _MESSAGE_FIELDS and v}
+        for m in messages
+    ]
+    return json.dumps(dumped, indent=2, default=str)

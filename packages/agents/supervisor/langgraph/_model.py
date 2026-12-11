@@ -33,11 +33,24 @@ class LLMLoggingMiddleware(AgentMiddleware):
         self.agent_name = agent_name
 
     def wrap_model_call(self, request, handler):
+        self._log_request(request)
+        response = handler(request)
+        self._log_response(response)
+        return response
+
+    async def awrap_model_call(self, request, handler):
+        self._log_request(request)
+        response = await handler(request)
+        self._log_response(response)
+        return response
+
+    def _log_request(self, request) -> None:
         logger.info(json.dumps({
             "event": "LLM request",
             "messages": json.loads(_dump_messages(request.messages)),
         }, default=str))
-        response = handler(request)
+
+    def _log_response(self, response) -> None:
         response_tool_calls = [
             {"name": tc["name"], "args": tc["args"]}
             for message in response.result
@@ -58,7 +71,6 @@ class LLMLoggingMiddleware(AgentMiddleware):
                 "name": tc["name"],
                 "args": tc["args"],
             }, default=str))
-        return response
 
 
 class _IterationState(AgentState):
@@ -80,10 +92,18 @@ class MaxIterationsMiddleware(AgentMiddleware):
         self.max_iterations = max_iterations
 
     def wrap_model_call(self, request, handler):
+        request = self._maybe_strip_tools(request)
+        return handler(request)
+
+    async def awrap_model_call(self, request, handler):
+        request = self._maybe_strip_tools(request)
+        return await handler(request)
+
+    def _maybe_strip_tools(self, request):
         iteration = request.state.get("run_iteration_count", 0)
         if iteration >= self.max_iterations - 1:
-            request = request.override(tools=[], tool_choice=None)
-        return handler(request)
+            return request.override(tools=[], tool_choice=None)
+        return request
 
     def after_model(self, state: _IterationState, runtime: Runtime) -> dict[str, Any] | None:
         return {"run_iteration_count": state.get("run_iteration_count", 0) + 1}
@@ -98,6 +118,15 @@ class NoDuplicateToolCallsMiddleware(AgentMiddleware):
 
     def wrap_model_call(self, request, handler):
         response = handler(request)
+        self._dedupe(response)
+        return response
+
+    async def awrap_model_call(self, request, handler):
+        response = await handler(request)
+        self._dedupe(response)
+        return response
+
+    def _dedupe(self, response) -> None:
         for message in response.result:
             tool_calls = getattr(message, "tool_calls", None)
             if not tool_calls:
@@ -111,7 +140,6 @@ class NoDuplicateToolCallsMiddleware(AgentMiddleware):
                 deduped.append(tc)
             if len(deduped) != len(tool_calls):
                 message.tool_calls = deduped
-        return response
 
 
 class ParallelToolCallsMiddleware(AgentMiddleware):
@@ -123,11 +151,19 @@ class ParallelToolCallsMiddleware(AgentMiddleware):
     """
 
     def wrap_model_call(self, request, handler):
+        request = self._maybe_enable_parallel(request)
+        return handler(request)
+
+    async def awrap_model_call(self, request, handler):
+        request = self._maybe_enable_parallel(request)
+        return await handler(request)
+
+    def _maybe_enable_parallel(self, request):
         if len(request.tools) > 1:
-            request = request.override(
+            return request.override(
                 model_settings={**request.model_settings, "parallel_tool_calls": True}
             )
-        return handler(request)
+        return request
     
 
 def _dump_messages(messages) -> str:

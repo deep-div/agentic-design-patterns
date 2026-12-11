@@ -3,8 +3,10 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
+import aiosqlite
 from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.sqlite import SqliteSaver
+from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.graph import END, START, MessagesState, StateGraph
 
 from packages.integrations.langchain.citations import CitationStreamBuffer, reset_citations
@@ -35,6 +37,18 @@ checkpointer = SqliteSaver(_conn)
 
 workflow = graph_builder.compile(checkpointer=checkpointer)
 
+_async_conn: aiosqlite.Connection | None = None
+_async_workflow = None
+
+
+async def _get_async_workflow():
+    global _async_conn, _async_workflow
+    if _async_workflow is None:
+        _async_conn = await aiosqlite.connect(DB_PATH)
+        async_checkpointer = AsyncSqliteSaver(_async_conn)
+        _async_workflow = graph_builder.compile(checkpointer=async_checkpointer)
+    return _async_workflow
+
 
 def run(query: str, conversation_id: str) -> str:
     config = {"configurable": {"thread_id": conversation_id}}
@@ -47,8 +61,9 @@ async def stream(query: str, conversation_id: str) -> AsyncIterator[dict[str, An
     reset_citations()
     config = {"configurable": {"thread_id": conversation_id}}
     buffer = CitationStreamBuffer()
+    async_workflow = await _get_async_workflow()
 
-    async for event in workflow.astream_events(
+    async for event in async_workflow.astream_events(
         {"messages": [{"role": "user", "content": query}]}, config, version="v2"
     ):
         if event["event"] != "on_chat_model_stream":

@@ -57,11 +57,14 @@ def run(query: str, conversation_id: str) -> str:
 
 
 async def stream(query: str, conversation_id: str) -> AsyncIterator[dict[str, Any]]:
-    """Stream the supervisor's answer token-by-token."""
+    """Stream the supervisor's answer as plain text, markers already
+    resolved to real links, then a final event with the fully collected
+    text."""
     reset_citations()
     config = {"configurable": {"thread_id": conversation_id}}
     buffer = CitationStreamBuffer()
     async_workflow = await _get_async_workflow()
+    answer_parts: list[str] = []
 
     async for event in async_workflow.astream_events(
         {"messages": [{"role": "user", "content": query}]}, config, version="v2"
@@ -71,9 +74,15 @@ async def stream(query: str, conversation_id: str) -> AsyncIterator[dict[str, An
         content = event["data"]["chunk"].content
         if not content:
             continue
-        for kind, value in buffer.feed(content):
-            yield {"type": kind, "value": value}
+        text = buffer.feed(content)
+        if text:
+            answer_parts.append(text)
+            yield {"type": "text", "value": text}
 
-    for kind, value in buffer.flush():
-        yield {"type": kind, "value": value}
+    text = buffer.flush()
+    if text:
+        answer_parts.append(text)
+        yield {"type": "text", "value": text}
+
+    yield {"type": "final", "value": {"answer": "".join(answer_parts)}}
 

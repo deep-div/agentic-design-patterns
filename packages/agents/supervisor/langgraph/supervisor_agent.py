@@ -1,7 +1,7 @@
 from langchain.agents import create_agent
 from langchain_core.tools import tool
 
-from packages.integrations.langchain.citations import CITATION_INSTRUCTION, get_citation_url
+from packages.integrations.langchain.citations import CITATION_INSTRUCTION, get_citation_record
 from packages.integrations.langchain.openai import streaming_llm
 from packages.integrations.langchain.tools import weather, web_search
 
@@ -24,9 +24,9 @@ def _delegate(agent, query: str) -> dict:
     return {
         "answer": structured.answer,
         "citations": {
-            cite_id: url
+            cite_id: record
             for cite_id in structured.cite_ids
-            if (url := get_citation_url(cite_id)) is not None
+            if (record := get_citation_record(cite_id)) is not None
         },
     }
 

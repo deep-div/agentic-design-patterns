@@ -2,6 +2,7 @@ import json
 
 from langchain_core.tools import tool
 
+from packages.integrations.langchain.citations import attach_citations
 from packages.ingestion.search.query import search_hybrid
 from packages.ingestion.search.web import search_web
 from packages.ingestion.search.weather import get_weather
@@ -42,7 +43,7 @@ def _grouped_search(queries: list[str], dataset: str, max_queries: int) -> list[
                 continue
             seen.add(key)
             fresh.append(record)
-        groups.append({"query": query, "results": fresh})
+        groups.append({"query": query, "results": attach_citations(fresh)})
 
     return groups
 
@@ -58,7 +59,7 @@ def _grouped_search(queries: list[str], dataset: str, max_queries: int) -> list[
     "a reformulated query if the first search doesn't return what's needed."
 ))
 def web_search(query: str) -> list[dict]:
-    return search_web(query, LIMIT)
+    return attach_citations(search_web(query, LIMIT))
  
 
 @tool(description=(

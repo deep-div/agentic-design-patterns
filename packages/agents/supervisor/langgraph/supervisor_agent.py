@@ -1,7 +1,8 @@
 from langchain.agents import create_agent
 from langchain_core.tools import tool
 
-from packages.integrations.langchain.openai import llm
+from packages.integrations.langchain.citations import CITATION_INSTRUCTION, get_citation_url
+from packages.integrations.langchain.openai import streaming_llm
 from packages.integrations.langchain.tools import weather, web_search
 
 from .commerce_agent import commerce_agent
@@ -17,43 +18,47 @@ from ._model import (
 )
 
 
-def _last_message_text(result: dict) -> str:
-    return result["messages"][-1].content
+def _delegate(agent, query: str) -> dict:
+    result = agent.invoke({"messages": [{"role": "user", "content": query}]})
+    structured = result["structured_response"]
+    return {
+        "answer": structured.answer,
+        "citations": {
+            cite_id: url
+            for cite_id in structured.cite_ids
+            if (url := get_citation_url(cite_id)) is not None
+        },
+    }
 
 
 @tool
-def delegate_to_flight_agent(query: str) -> str:
+def delegate_to_flight_agent(query: str) -> dict:
     """Delegate a flight-related question to the flight agent."""
-    result = flight_agent.invoke({"messages": [{"role": "user", "content": query}]})
-    return _last_message_text(result)
+    return _delegate(flight_agent, query)
 
 
 @tool
-def delegate_to_content_agent(query: str) -> str:
+def delegate_to_content_agent(query: str) -> dict:
     """Delegate a question about books, papers, or reports to the content agent."""
-    result = content_agent.invoke({"messages": [{"role": "user", "content": query}]})
-    return _last_message_text(result)
+    return _delegate(content_agent, query)
 
 
 @tool
-def delegate_to_news_agent(query: str) -> str:
+def delegate_to_news_agent(query: str) -> dict:
     """Delegate a news-related question to the news agent."""
-    result = news_agent.invoke({"messages": [{"role": "user", "content": query}]})
-    return _last_message_text(result)
+    return _delegate(news_agent, query)
 
 
 @tool
-def delegate_to_restaurant_agent(query: str) -> str:
+def delegate_to_restaurant_agent(query: str) -> dict:
     """Delegate a restaurant-related question to the restaurant agent."""
-    result = restaurant_agent.invoke({"messages": [{"role": "user", "content": query}]})
-    return _last_message_text(result)
+    return _delegate(restaurant_agent, query)
 
 
 @tool
-def delegate_to_commerce_agent(query: str) -> str:
+def delegate_to_commerce_agent(query: str) -> dict:
     """Delegate a product/commerce-related question to the commerce agent."""
-    result = commerce_agent.invoke({"messages": [{"role": "user", "content": query}]})
-    return _last_message_text(result)
+    return _delegate(commerce_agent, query)
 
 
 SUPERVISOR_PROMPT = (
@@ -78,7 +83,12 @@ SUPERVISOR_PROMPT = (
     "unless you called the matching tool and got a result back — if you "
     "didn't call web_search, don't say you included web results; if you "
     "didn't call a sub-agent, don't claim its domain is covered. Answer "
-    "only from what you actually retrieved."
+    "only from what you actually retrieved.\n\n"
+    "Every delegate_to_*_agent tool returns a dict: `answer` (the prose) "
+    "and `citations` (a map of cite_id to its real url, already resolved). "
+    "When you use a fact from `answer` that's backed by one of those "
+    "cite_ids, cite it by appending [[cite:<cite_id>]] right after the "
+    "claim, using the exact id from `citations`. " + CITATION_INSTRUCTION
 )
 
 SUPERVISOR_TOOLS = [
@@ -92,7 +102,7 @@ SUPERVISOR_TOOLS = [
 ]
 
 supervisor = create_agent(
-    model=llm,
+    model=streaming_llm,
     tools=SUPERVISOR_TOOLS,
     system_prompt=SUPERVISOR_PROMPT,
     middleware=[

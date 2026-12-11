@@ -4,11 +4,24 @@ from typing import Annotated, Any, NotRequired
 from langchain.agents.middleware.types import AgentMiddleware, AgentState, PrivateStateAttr
 from langgraph.channels.untracked_value import UntrackedValue
 from langgraph.runtime import Runtime
+from pydantic import BaseModel, Field
 
 from packages.core.logger import logger
 
-
 _MESSAGE_FIELDS = ("type", "name", "content", "tool_calls")
+
+class SubAgentAnswer(BaseModel):
+    """Structured output every sub-agent returns instead of free-form text."""
+
+    answer: str = Field(description="The prose answer to the delegated question.")
+    cite_ids: list[str] = Field(
+        default_factory=list,
+        description=(
+            "The cite_id values (from tool results you used) that back claims "
+            "in answer. Only include ids that actually appeared in a tool "
+            "result's cite_id field this turn."
+        ),
+    )
 
 
 class LLMLoggingMiddleware(AgentMiddleware):
@@ -53,7 +66,7 @@ class _IterationState(AgentState):
 
 
 class MaxIterationsMiddleware(AgentMiddleware):
-    """Caps the agent's reasoning loop at `max_iterations` model calls per run.
+    """Caps the agent's reasoning loop at max_iterations model calls per run.
 
     On the last allowed iteration, tools are stripped from the model request so
     the model can't call another tool and is forced to answer with whatever it
@@ -103,10 +116,10 @@ class NoDuplicateToolCallsMiddleware(AgentMiddleware):
 
 class ParallelToolCallsMiddleware(AgentMiddleware):
     """Enables parallel tool calls only when the request actually has more than
-    one tool bound at call time. Must run after `MaxIterationsMiddleware` (later
-    in the `middleware=[...]` list) so it sees the final, possibly tool-stripped
+    one tool bound at call time. Must run after MaxIterationsMiddleware (later
+    in the middleware=[...] list) so it sees the final, possibly tool-stripped
     request — otherwise the forced tool-free final call would still carry
-    `parallel_tool_calls=True`, which the API rejects when no tools are present.
+    parallel_tool_calls=True, which the API rejects when no tools are present.
     """
 
     def wrap_model_call(self, request, handler):

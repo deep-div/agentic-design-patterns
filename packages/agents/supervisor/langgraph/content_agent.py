@@ -1,5 +1,6 @@
 from langchain.agents import create_agent
 
+from packages.integrations.langchain.citations import CITATION_FIELD_INSTRUCTION
 from packages.integrations.langchain.openai import llm
 from packages.integrations.langchain.tools import (
     search_books,
@@ -7,7 +8,12 @@ from packages.integrations.langchain.tools import (
     search_reports,
 )
 
-from ._model import LLMLoggingMiddleware, MaxIterationsMiddleware, ParallelToolCallsMiddleware
+from ._model import (
+    LLMLoggingMiddleware,
+    MaxIterationsMiddleware,
+    ParallelToolCallsMiddleware,
+    SubAgentAnswer,
+)
 
 CONTENT_AGENT_PROMPT = (
     "You are the content agent. You help with questions about books, "
@@ -15,7 +21,7 @@ CONTENT_AGENT_PROMPT = (
     "the question — search_books, search_papers, or "
     "search_reports — and which queries to run on each, call the relevant "
     "tool(s), then answer from the results. If the datasets have nothing "
-    "relevant, say so instead of guessing."
+    "relevant, say so instead of guessing.\n\n" + CITATION_FIELD_INSTRUCTION
 )
 
 CONTENT_AGENT_TOOLS = [search_books, search_papers, search_reports]
@@ -24,6 +30,7 @@ content_agent = create_agent(
     model=llm,
     tools=CONTENT_AGENT_TOOLS,
     system_prompt=CONTENT_AGENT_PROMPT,
+    response_format=SubAgentAnswer,
     middleware=[
         MaxIterationsMiddleware(max_iterations=2),
         ParallelToolCallsMiddleware(),

@@ -19,3 +19,4 @@ if _model_series(settings.openai_model) is not None and _model_series(settings.o
     _llm_kwargs["reasoning_effort"] = "none"
 
 llm = ChatOpenAI(**_llm_kwargs)
+streaming_llm = ChatOpenAI(**_llm_kwargs, streaming=True)

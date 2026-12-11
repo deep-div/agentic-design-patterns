@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     openai_endpoint: str
     openai_api_key: str
     openai_api_version: str
+    openai_model_reasoning: str
 
     huggingface_token: str
     web_search_key: str

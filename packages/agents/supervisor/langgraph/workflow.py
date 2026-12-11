@@ -1,5 +1,5 @@
 import sqlite3
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -56,10 +56,31 @@ def run(query: str, conversation_id: str) -> str:
     return result["messages"][-1].content
 
 
+def _iter_text_and_reasoning(content: Any) -> Iterator[tuple[str, str]]:
+    """Normalize a chunk's content into ('text'|'reasoning', delta) pairs.
+    Plain chat-completions chunks carry content as a str; Responses API
+    chunks (output_version='responses/v1') carry a list of typed blocks."""
+    if isinstance(content, str):
+        if content:
+            yield ("text", content)
+        return
+    for block in content or []:
+        block_type = block.get("type")
+        if block_type == "text":
+            delta = block.get("text") or ""
+            if delta:
+                yield ("text", delta)
+        elif block_type == "reasoning":
+            for summary in block.get("summary") or []:
+                delta = summary.get("text") or ""
+                if delta:
+                    yield ("reasoning", delta)
+
+
 async def stream(query: str, conversation_id: str) -> AsyncIterator[dict[str, Any]]:
-    """Stream the supervisor's answer as plain text, markers already
-    resolved to real links, then a final event with the fully collected
-    text."""
+    """Stream the supervisor's reasoning headlines and answer text, markers
+    already resolved to real links, then a final event with the fully
+    collected answer."""
     reset_citations()
     config = {"configurable": {"thread_id": conversation_id}}
     buffer = CitationStreamBuffer()
@@ -72,12 +93,14 @@ async def stream(query: str, conversation_id: str) -> AsyncIterator[dict[str, An
         if event["event"] != "on_chat_model_stream":
             continue
         content = event["data"]["chunk"].content
-        if not content:
-            continue
-        text = buffer.feed(content)
-        if text:
-            answer_parts.append(text)
-            yield {"type": "text", "value": text}
+        for kind, delta in _iter_text_and_reasoning(content):
+            if kind == "reasoning":
+                yield {"type": "reasoning", "value": delta}
+                continue
+            text = buffer.feed(delta)
+            if text:
+                answer_parts.append(text)
+                yield {"type": "text", "value": text}
 
     text = buffer.flush()
     if text:

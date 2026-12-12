@@ -50,7 +50,11 @@ AGENTS_BY_NAME = {agent.name: agent for agent in AGENTS}
 # raise AgentInvalidResponseException("Unexpected content type while
 # awaiting request info responses."). Autonomous mode instead runs each
 # query straight through — including any handoffs — to one finished answer.
-_builder = HandoffBuilder(participants=AGENTS).with_start_agent(web_agent).with_autonomous_mode()
+_builder = (
+    HandoffBuilder(participants=AGENTS)
+    .with_start_agent(web_agent)
+    .with_autonomous_mode(turn_limits={agent.name: 1 for agent in AGENTS})
+)
 _builder = apply_handoffs(_builder, AGENTS_BY_NAME)
 swarm = _builder.build().as_agent(name="swarm")
 

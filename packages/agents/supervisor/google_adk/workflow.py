@@ -56,7 +56,14 @@ async def run(query: str, conversation_id: str) -> str:
 def _iter_text_and_reasoning(event: Any) -> Iterator[tuple[str, str]]:
     """Normalize a streamed event's parts into ('text'|'reasoning', delta)
     pairs. Gemini/LiteLLM reasoning deltas carry `thought=True` on the part;
-    everything else with text is answer content."""
+    everything else with text is answer content.
+
+    ADK follows a run of `partial=True` incremental chunks with one final
+    `partial=False` event carrying the fully consolidated text/reasoning for
+    the turn; skip it here since we already streamed its content as deltas.
+    """
+    if not event.partial:
+        return
     content = event.content
     if not content or not content.parts:
         return

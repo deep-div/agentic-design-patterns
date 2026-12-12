@@ -48,6 +48,7 @@ if _is_reasoning_model:
 _streaming_llm_kwargs = dict(_base_kwargs)
 if _is_reasoning_model:
     _streaming_llm_kwargs["reasoning_effort"] = settings.openai_model_reasoning
+    _streaming_llm_kwargs["reasoning_summary"] = "concise"
 
 model = LiteLlm(**_llm_kwargs)
 streaming_model = LiteLlm(**_streaming_llm_kwargs)

@@ -4,6 +4,7 @@ from typing import Literal
 from fastapi import APIRouter, Form, HTTPException
 from fastapi.responses import StreamingResponse
 
+from packages.agents.supervisor.agent_framework.workflow import stream as agent_framework_supervisor_stream
 from packages.agents.supervisor.autogen.workflow import stream as autogen_supervisor_stream
 from packages.agents.supervisor.langgraph.workflow import stream as langgraph_supervisor_stream
 from packages.agents.swarm.langgraph.workflow import stream as langgraph_swarm_stream
@@ -20,6 +21,9 @@ STREAMERS = {
     "autogen": {
         "supervisor": autogen_supervisor_stream,
     },
+    "agent_framework": {
+        "supervisor": agent_framework_supervisor_stream,
+    },
 }
 
 
@@ -27,7 +31,7 @@ STREAMERS = {
 async def stream_chat(
     query: str = Form(...),
     conversation_id: str = Form(...),
-    framework: Literal["langgraph", "autogen"] = Form("langgraph"),
+    framework: Literal["langgraph", "autogen", "agent_framework"] = Form("langgraph"),
     pattern: Literal["supervisor", "swarm"] = Form("supervisor"),
 ):
     """Stream the selected framework/pattern's reply as Server-Sent Events."""

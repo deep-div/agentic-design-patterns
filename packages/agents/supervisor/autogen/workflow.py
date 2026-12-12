@@ -16,19 +16,31 @@ from .supervisor_agent import supervisor
 REPO_ROOT = Path(__file__).resolve().parents[4]
 STORAGE_DIR = REPO_ROOT / "storage" / "agents"
 STORAGE_DIR.mkdir(parents=True, exist_ok=True)
-DB_PATH = STORAGE_DIR / "autogen_supervisor_conversations.sqlite"
+DB_PATH = STORAGE_DIR / "conversations.sqlite"
+
+# All frameworks/patterns share one conversations.sqlite file, so this
+# module keeps its own table (other frameworks store a different shape of
+# state) and prefixes the key so the same raw conversation_id used against
+# another framework can't collide here.
+_THREAD_PREFIX = "autogen:supervisor:"
 
 _conn = sqlite3.connect(DB_PATH, check_same_thread=False, timeout=5)
 _conn.execute(
-    "CREATE TABLE IF NOT EXISTS conversations (thread_id TEXT PRIMARY KEY, state TEXT NOT NULL)"
+    "CREATE TABLE IF NOT EXISTS autogen_supervisor_conversations "
+    "(thread_id TEXT PRIMARY KEY, state TEXT NOT NULL)"
 )
 _conn.commit()
+
+
+def _thread_id(conversation_id: str) -> str:
+    return f"{_THREAD_PREFIX}{conversation_id}"
 
 
 async def _load_state(conversation_id: str) -> dict | None:
     async with aiosqlite.connect(DB_PATH) as conn:
         async with conn.execute(
-            "SELECT state FROM conversations WHERE thread_id = ?", (conversation_id,)
+            "SELECT state FROM autogen_supervisor_conversations WHERE thread_id = ?",
+            (_thread_id(conversation_id),),
         ) as cursor:
             row = await cursor.fetchone()
     return json.loads(row[0]) if row else None
@@ -37,9 +49,9 @@ async def _load_state(conversation_id: str) -> dict | None:
 async def _save_state(conversation_id: str, state: dict) -> None:
     async with aiosqlite.connect(DB_PATH) as conn:
         await conn.execute(
-            "INSERT INTO conversations (thread_id, state) VALUES (?, ?) "
+            "INSERT INTO autogen_supervisor_conversations (thread_id, state) VALUES (?, ?) "
             "ON CONFLICT(thread_id) DO UPDATE SET state = excluded.state",
-            (conversation_id, json.dumps(state, default=str)),
+            (_thread_id(conversation_id), json.dumps(state, default=str)),
         )
         await conn.commit()
 

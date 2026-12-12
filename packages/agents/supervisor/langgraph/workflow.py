@@ -17,7 +17,16 @@ from .supervisor_agent import supervisor
 REPO_ROOT = Path(__file__).resolve().parents[4]
 STORAGE_DIR = REPO_ROOT / "storage" / "agents"
 STORAGE_DIR.mkdir(parents=True, exist_ok=True)
-DB_PATH = STORAGE_DIR / "langgraph_supervisor_conversations.sqlite"
+DB_PATH = STORAGE_DIR / "conversations.sqlite"
+
+# All frameworks/patterns share one conversations.sqlite file, so the same
+# raw conversation_id used against two different frameworks must not collide
+# in the checkpointer's thread_id namespace.
+_THREAD_PREFIX = "langgraph:supervisor:"
+
+
+def _thread_id(conversation_id: str) -> str:
+    return f"{_THREAD_PREFIX}{conversation_id}"
 
 
 async def _call_supervisor(state: MessagesState, config: RunnableConfig) -> dict:
@@ -53,7 +62,7 @@ async def _get_async_workflow():
 
 
 def run(query: str, conversation_id: str) -> str:
-    config = {"configurable": {"thread_id": conversation_id}}
+    config = {"configurable": {"thread_id": _thread_id(conversation_id)}}
     result = workflow.invoke({"messages": [{"role": "user", "content": query}]}, config)
     return result["messages"][-1].content
 
@@ -84,7 +93,7 @@ async def stream(query: str, conversation_id: str) -> AsyncIterator[dict[str, An
     already resolved to real links, then a final event with the fully
     collected answer."""
     reset_citations()
-    config = {"configurable": {"thread_id": conversation_id}}
+    config = {"configurable": {"thread_id": _thread_id(conversation_id)}}
     buffer = CitationStreamBuffer()
     async_workflow = await _get_async_workflow()
     answer_parts: list[str] = []

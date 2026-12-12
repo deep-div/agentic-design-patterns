@@ -90,7 +90,7 @@ async def stream(query: str, conversation_id: str) -> AsyncIterator[dict[str, An
     buffer = CitationStreamBuffer()
     answer_parts: list[str] = []
 
-    response_stream = supervisor.run_stream(history)
+    response_stream = supervisor.run(history, stream=True)
     async for update in response_stream:
         for kind, delta in _iter_text_and_reasoning(update):
             if kind == "reasoning":

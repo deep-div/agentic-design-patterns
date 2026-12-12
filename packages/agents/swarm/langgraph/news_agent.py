@@ -49,6 +49,7 @@ NEWS_AGENT_TOOLS = [
     ),
 ]
 
+# Create agent is a react loop between LLM and tool in langgraph
 news_agent = create_agent(
     model=streaming_llm,
     tools=NEWS_AGENT_TOOLS,

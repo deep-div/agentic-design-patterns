@@ -51,6 +51,7 @@ WEB_AGENT_TOOLS = [
     ),
 ]
 
+# Create agent is a react loop between LLM and tool in langgraph
 web_agent = create_agent(
     model=streaming_llm,
     tools=WEB_AGENT_TOOLS,

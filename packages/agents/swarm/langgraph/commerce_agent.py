@@ -49,6 +49,7 @@ COMMERCE_AGENT_TOOLS = [
     ),
 ]
 
+# Create agent is a react loop between LLM and tool in langgraph
 commerce_agent = create_agent(
     model=streaming_llm,
     tools=COMMERCE_AGENT_TOOLS,

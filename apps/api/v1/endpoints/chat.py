@@ -7,6 +7,7 @@ from packages.agents.supervisor.agent_framework.workflow import stream as agent_
 from packages.agents.supervisor.autogen.workflow import stream as autogen_supervisor_stream
 from packages.agents.supervisor.google_adk.workflow import stream as google_adk_supervisor_stream
 from packages.agents.supervisor.langgraph.workflow import stream as langgraph_supervisor_stream
+from packages.agents.swarm.agent_framework.workflow import stream as agent_framework_swarm_stream
 from packages.agents.swarm.autogen.workflow import stream as autogen_swarm_stream
 from packages.agents.swarm.langgraph.workflow import stream as langgraph_swarm_stream
 
@@ -27,6 +28,7 @@ STREAMERS = {
     },
     "agent_framework": {
         "supervisor": agent_framework_supervisor_stream,
+        "swarm": agent_framework_swarm_stream,
     },
     "google_adk": {
         "supervisor": google_adk_supervisor_stream,

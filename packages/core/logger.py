@@ -12,6 +12,27 @@ request_id_var: ContextVar[str] = ContextVar("request_id", default="")
 MAX_LOG_LINES = 10000
 
 
+def _parse_nested_json(value):
+    """Recursively parse JSON strings into Python objects, so a message that
+    is itself a JSON string (or contains JSON-encoded sub-strings) renders as
+    real nested structure in the log file instead of an escaped string."""
+    if isinstance(value, dict):
+        return {key: _parse_nested_json(val) for key, val in value.items()}
+
+    if isinstance(value, list):
+        return [_parse_nested_json(item) for item in value]
+
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+            if isinstance(parsed, (dict, list)):
+                return _parse_nested_json(parsed)
+        except (json.JSONDecodeError, TypeError):
+            pass
+
+    return value
+
+
 class JsonFormatter(logging.Formatter):
     """Format log records as structured JSON."""
 
@@ -20,7 +41,7 @@ class JsonFormatter(logging.Formatter):
         log_record = {
             "level": record.levelname,
             "request_id": request_id_var.get(),
-            "message": record.getMessage(),
+            "message": _parse_nested_json(record.getMessage()),
             "module": record.module,
             "function": record.funcName,
             "line": record.lineno,

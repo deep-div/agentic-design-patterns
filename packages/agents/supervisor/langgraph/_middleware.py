@@ -56,12 +56,12 @@ class LLMLoggingMiddleware(AgentMiddleware):
             for message in response.result
             for tc in getattr(message, "tool_calls", None) or []
         ]
-        has_content = any(getattr(message, "content", None) for message in response.result)
-        if has_content or not response_tool_calls:
+        has_text = any(_has_text(getattr(message, "content", None)) for message in response.result)
+        if has_text or not response_tool_calls:
             logger.info(json.dumps({
                 "event": "LLM response",
                 "agent": self.agent_name,
-                "response_type": "tool_call" if response_tool_calls else "final",
+                "response_type": "final",
                 "messages": json.loads(_dump_messages(response.result)),
             }, default=str))
         for tc in response_tool_calls:
@@ -165,6 +165,18 @@ class ParallelToolCallsMiddleware(AgentMiddleware):
             )
         return request
     
+
+def _has_text(content: Any) -> bool:
+    """True if content carries actual answer text, not just reasoning or
+    function_call blocks. Plain chat-completions content is a str; Responses
+    API content (output_version='responses/v1') is a list of typed blocks."""
+    if isinstance(content, str):
+        return bool(content)
+    for block in content or []:
+        if block.get("type") == "text" and block.get("text"):
+            return True
+    return False
+
 
 def _dump_messages(messages) -> str:
     dumped = [

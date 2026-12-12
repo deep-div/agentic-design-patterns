@@ -16,7 +16,7 @@ from .supervisor_agent import supervisor
 REPO_ROOT = Path(__file__).resolve().parents[4]
 STORAGE_DIR = REPO_ROOT / "storage" / "agents"
 STORAGE_DIR.mkdir(parents=True, exist_ok=True)
-DB_PATH = STORAGE_DIR / "conversations.sqlite"
+DB_PATH = STORAGE_DIR / "langgraph_supervisor_conversations.sqlite"
 
 
 async def _call_supervisor(state: MessagesState, config: RunnableConfig) -> dict:

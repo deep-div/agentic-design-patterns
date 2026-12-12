@@ -8,6 +8,7 @@ from packages.agents.supervisor.agent_framework.workflow import stream as agent_
 from packages.agents.supervisor.autogen.workflow import stream as autogen_supervisor_stream
 from packages.agents.supervisor.google_adk.workflow import stream as google_adk_supervisor_stream
 from packages.agents.supervisor.langgraph.workflow import stream as langgraph_supervisor_stream
+from packages.agents.swarm.autogen.workflow import stream as autogen_swarm_stream
 from packages.agents.swarm.langgraph.workflow import stream as langgraph_swarm_stream
 
 router = APIRouter(prefix="/chat", tags=["chat"])
@@ -21,6 +22,7 @@ STREAMERS = {
     },
     "autogen": {
         "supervisor": autogen_supervisor_stream,
+        "swarm": autogen_swarm_stream,
     },
     "agent_framework": {
         "supervisor": agent_framework_supervisor_stream,

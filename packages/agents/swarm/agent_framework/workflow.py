@@ -36,31 +36,57 @@ _INIT_SQL = (
 AGENTS = [web_agent, flight_agent, restaurant_agent, commerce_agent, content_agent, news_agent]
 AGENTS_BY_NAME = {agent.name: agent for agent in AGENTS}
 
-# HandoffBuilder wires handoff_to_* tools onto each agent per _handoff.py's
-# topology, then as_agent() exposes the whole thing with the same
-# .run(history, stream=...) interface as a plain Agent — so run()/stream()
-# below look identical to the single-agent supervisor's.
-#
-# with_autonomous_mode() is required here: without it, the workflow pauses
-# mid-graph via a request_info human-in-the-loop checkpoint after every
-# non-handoff agent reply, expecting the *same paused run* to be resumed via
-# responses=/checkpoint_id rather than a fresh .run(history) call with the
-# history replayed ourselves — which is how every other framework in this
-# repo persists conversations. Without this, run()/stream() intermittently
-# raise AgentInvalidResponseException("Unexpected content type while
-# awaiting request info responses."). Autonomous mode instead runs each
-# query straight through — including any handoffs — to one finished answer.
-_builder = (
-    HandoffBuilder(participants=AGENTS)
-    .with_start_agent(web_agent)
-    .with_autonomous_mode(turn_limits={agent.name: 1 for agent in AGENTS})
-)
-_builder = apply_handoffs(_builder, AGENTS_BY_NAME)
-swarm = _builder.build().as_agent(name="swarm")
+# HandoffBuilder wires handoff_to_* tools between agents based on the topology,
+# while as_agent() exposes the same .run(history, stream=...) interface as a regular Agent.
+# with_autonomous_mode() prevents human-in-the-loop checkpoints,
+# allowing each query to complete in a single run, including handoffs.
+# _build_swarm() creates a fresh workflow per request to prevent state leakage,
+# as reusing a module-level instance can leave stale pending requests across conversations.
+def _build_swarm(start_agent_name: str | None = None) -> Any:
+    start_agent = AGENTS_BY_NAME.get(start_agent_name, web_agent) if start_agent_name else web_agent
+    builder = (
+        HandoffBuilder(participants=AGENTS)
+        .with_start_agent(start_agent)
+        .with_autonomous_mode(turn_limits={agent.name: 1 for agent in AGENTS})
+    )
+    builder = apply_handoffs(builder, AGENTS_BY_NAME)
+    return builder.build().as_agent(name="swarm")
+
+
+def _last_active_agent(messages: list[Message]) -> str | None:
+    """Resume on whichever agent produced the most recent assistant message,
+    instead of always re-entering at web_agent — otherwise every turn pays an
+    extra handoff hop to get back to the specialist that was already handling
+    the conversation."""
+    for message in reversed(messages):
+        if message.role == "assistant" and message.author_name:
+            return message.author_name
+    return None
 
 
 def _thread_id(conversation_id: str) -> str:
     return f"{_THREAD_PREFIX}{conversation_id}"
+
+
+# WorkflowAgent.REQUEST_INFO_FUNCTION_NAME identifies synthetic function calls
+# created when a workflow pauses at a request_info checkpoint.
+# Since we rebuild workflows and replay history instead of resuming checkpoints,
+# these calls never receive their matching function_result.
+# Persisting them causes the model provider to reject the next request,
+# so remove any message containing them before storage or model replay.
+_REQUEST_INFO_FUNCTION_NAME = "request_info"
+
+
+def _drop_pending_requests(messages: list[Message]) -> list[Message]:
+    return [
+        message
+        for message in messages
+        if not any(
+            getattr(content, "type", None) == "function_call"
+            and getattr(content, "name", None) == _REQUEST_INFO_FUNCTION_NAME
+            for content in message.contents
+        )
+    ]
 
 
 async def _load_messages(conversation_id: str) -> list[Message]:
@@ -73,7 +99,8 @@ async def _load_messages(conversation_id: str) -> list[Message]:
         row = await cursor.fetchone()
     if row is None:
         return []
-    return [Message.from_dict(entry) for entry in json.loads(row[0])]
+    messages = [Message.from_dict(entry) for entry in json.loads(row[0])]
+    return _drop_pending_requests(messages)
 
 
 async def _save_messages(conversation_id: str, messages: list[Message]) -> None:
@@ -90,9 +117,10 @@ async def _save_messages(conversation_id: str, messages: list[Message]) -> None:
 
 async def run(query: str, conversation_id: str) -> str:
     history = await _load_messages(conversation_id)
+    start_agent_name = _last_active_agent(history)
     history.append(Message("user", [query]))
-    response = await swarm.run(history)
-    await _save_messages(conversation_id, [*history, *response.messages])
+    response = await _build_swarm(start_agent_name).run(history)
+    await _save_messages(conversation_id, _drop_pending_requests([*history, *response.messages]))
     return response.text
 
 
@@ -124,11 +152,12 @@ async def stream(query: str, conversation_id: str) -> AsyncIterator[dict[str, An
     collected answer."""
     reset_citations()
     history = await _load_messages(conversation_id)
+    start_agent_name = _last_active_agent(history)
     history.append(Message("user", [query]))
     buffer = CitationStreamBuffer()
     answer_parts: list[str] = []
 
-    response_stream = swarm.run(history, stream=True)
+    response_stream = _build_swarm(start_agent_name).run(history, stream=True)
     async for update in response_stream:
         for kind, delta in _iter_text_and_reasoning(update):
             if kind == "reasoning":
@@ -145,6 +174,6 @@ async def stream(query: str, conversation_id: str) -> AsyncIterator[dict[str, An
         yield {"type": "text", "value": text}
 
     final = await response_stream.get_final_response()
-    await _save_messages(conversation_id, [*history, *final.messages])
+    await _save_messages(conversation_id, _drop_pending_requests([*history, *final.messages]))
 
     yield {"type": "final", "value": {"answer": "".join(answer_parts)}}

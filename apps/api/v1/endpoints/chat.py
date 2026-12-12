@@ -1,4 +1,3 @@
-import json
 from typing import Literal
 
 from fastapi import APIRouter, Form, HTTPException
@@ -10,6 +9,8 @@ from packages.agents.supervisor.google_adk.workflow import stream as google_adk_
 from packages.agents.supervisor.langgraph.workflow import stream as langgraph_supervisor_stream
 from packages.agents.swarm.autogen.workflow import stream as autogen_swarm_stream
 from packages.agents.swarm.langgraph.workflow import stream as langgraph_swarm_stream
+
+from .schema import StreamEvent
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
@@ -51,7 +52,7 @@ async def stream_chat(
 
     async def event_source():
         async for event in agent_stream(query, conversation_id):
-            yield f"data: {json.dumps(event)}\n\n"
+            yield f"data: {StreamEvent.from_raw(event).model_dump_json()}\n\n"
         yield "data: [DONE]\n\n"
 
     return StreamingResponse(event_source(), media_type="text/event-stream")

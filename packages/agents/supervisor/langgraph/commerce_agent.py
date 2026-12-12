@@ -4,7 +4,7 @@ from packages.integrations.langchain.citations import CITATION_FIELD_INSTRUCTION
 from packages.integrations.langchain.openai import llm
 from packages.integrations.langchain.tools import search_products
 
-from ._model import (
+from ._middleware import (
     LLMLoggingMiddleware,
     MaxIterationsMiddleware,
     ParallelToolCallsMiddleware,

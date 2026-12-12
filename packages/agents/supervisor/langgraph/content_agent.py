@@ -8,7 +8,7 @@ from packages.integrations.langchain.tools import (
     search_reports,
 )
 
-from ._model import (
+from ._middleware import (
     LLMLoggingMiddleware,
     MaxIterationsMiddleware,
     ParallelToolCallsMiddleware,

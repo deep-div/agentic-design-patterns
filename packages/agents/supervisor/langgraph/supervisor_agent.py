@@ -11,7 +11,7 @@ from ._delegate import (
     delegate_to_news_agent,
     delegate_to_restaurant_agent,
 )
-from ._model import (
+from ._middleware import (
     LLMLoggingMiddleware,
     MaxIterationsMiddleware,
     NoDuplicateToolCallsMiddleware,

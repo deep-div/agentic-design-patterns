@@ -36,7 +36,16 @@ if _is_reasoning_model:
 
 _streaming_llm_kwargs = dict(_base_kwargs)
 if _is_reasoning_model:
-    _streaming_llm_kwargs["reasoning_effort"] = settings.openai_model_reasoning
+    if settings.openai_model == "gpt-5.6-luna":
+        # luna's gateway deployment rejects reasoning_effort != "none" when
+        # tools are attached on /v1/chat/completions — it only allows that
+        # combination via /v1/responses, which AutoGen's
+        # OpenAIChatCompletionClient does not support. Force "none" here;
+        # other gpt-5 series models route straight through to real Chat
+        # Completions and don't hit this restriction.
+        _streaming_llm_kwargs["reasoning_effort"] = "none"
+    else:
+        _streaming_llm_kwargs["reasoning_effort"] = settings.openai_model_reasoning
 
 llm = OpenAIChatCompletionClient(**_llm_kwargs)
 streaming_llm = OpenAIChatCompletionClient(**_streaming_llm_kwargs)

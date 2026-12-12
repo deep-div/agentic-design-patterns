@@ -29,25 +29,6 @@ class SubAgentAnswer(BaseModel):
     )
 
 
-def _dump_messages(messages: Sequence[LLMMessage]) -> str:
-    dumped = [
-        {k: v for k, v in m.model_dump().items() if k in ("type", "source", "content") and v}
-        for m in messages
-    ]
-    return json.dumps(dumped, indent=2, default=str)
-
-
-def _response_tool_calls(result: CreateResult) -> list[dict]:
-    content = result.content
-    if isinstance(content, str):
-        return []
-    return [{"name": call.name, "args": call.arguments} for call in content]
-
-
-def _has_text(result: CreateResult) -> bool:
-    return isinstance(result.content, str) and bool(result.content)
-
-
 class LoggingChatCompletionClient(ChatCompletionClient):
     """Wraps a ChatCompletionClient so every request/response it makes is
     logged, tagged with which agent is running and any tool calls made —
@@ -250,3 +231,22 @@ def with_middleware(client: ChatCompletionClient, agent_name: str) -> ChatComple
         NoDuplicateToolCallsChatCompletionClient(client),
         agent_name,
     )
+
+
+def _dump_messages(messages: Sequence[LLMMessage]) -> str:
+    dumped = [
+        {k: v for k, v in m.model_dump().items() if k in ("type", "source", "content") and v}
+        for m in messages
+    ]
+    return json.dumps(dumped, indent=2, default=str)
+
+
+def _response_tool_calls(result: CreateResult) -> list[dict]:
+    content = result.content
+    if isinstance(content, str):
+        return []
+    return [{"name": call.name, "args": call.arguments} for call in content]
+
+
+def _has_text(result: CreateResult) -> bool:
+    return isinstance(result.content, str) and bool(result.content)

@@ -1,3 +1,4 @@
+import atexit
 import sqlite3
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
@@ -32,7 +33,8 @@ graph_builder.add_node("supervisor", _call_supervisor)
 graph_builder.add_edge(START, "supervisor")
 graph_builder.add_edge("supervisor", END)
 
-_conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+_conn = sqlite3.connect(DB_PATH, check_same_thread=False, timeout=5)
+atexit.register(_conn.close)
 checkpointer = SqliteSaver(_conn)
 
 workflow = graph_builder.compile(checkpointer=checkpointer)

@@ -1,6 +1,6 @@
 from langchain.agents import create_agent
 
-from packages.integrations.langchain.citations import CITATION_FIELD_INSTRUCTION
+from packages.integrations.shared.citations import CITATION_FIELD_INSTRUCTION
 from packages.integrations.langchain.openai import llm
 from packages.integrations.langchain.tools import search_restaurants
 

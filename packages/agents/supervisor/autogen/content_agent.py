@@ -1,6 +1,6 @@
 from autogen_agentchat.agents import AssistantAgent
 
-from packages.integrations.autogen.citations import CITATION_FIELD_INSTRUCTION
+from packages.integrations.shared.citations import CITATION_FIELD_INSTRUCTION
 from packages.integrations.autogen.openai import llm
 from packages.integrations.autogen.tools import (
     search_books,

@@ -6,7 +6,7 @@ from packages.agents.supervisor.langgraph._middleware import (
     NoDuplicateToolCallsMiddleware,
     ParallelToolCallsMiddleware,
 )
-from packages.integrations.langchain.citations import CITATION_INSTRUCTION
+from packages.integrations.shared.citations import CITATION_INSTRUCTION
 from packages.integrations.langchain.openai import streaming_llm
 from packages.integrations.langchain.tools import search_restaurants
 

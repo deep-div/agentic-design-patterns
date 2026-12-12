@@ -1,6 +1,6 @@
 from langchain_core.tools import tool
 
-from packages.integrations.langchain.citations import get_citation_record
+from packages.integrations.shared.citations import get_citation_record
 
 from .commerce_agent import commerce_agent
 from .content_agent import content_agent

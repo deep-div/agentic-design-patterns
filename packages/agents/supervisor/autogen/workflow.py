@@ -9,7 +9,7 @@ import aiosqlite
 from autogen_agentchat.messages import ModelClientStreamingChunkEvent, ThoughtEvent
 from autogen_core import CancellationToken
 
-from packages.integrations.autogen.citations import CitationStreamBuffer, reset_citations
+from packages.integrations.shared.citations import CitationStreamBuffer, reset_citations
 
 from .supervisor_agent import supervisor
 

@@ -9,7 +9,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.graph import END, START, MessagesState, StateGraph
 
-from packages.integrations.langchain.citations import CitationStreamBuffer, reset_citations
+from packages.integrations.shared.citations import CitationStreamBuffer, reset_citations
 
 from .commerce_agent import commerce_agent
 from .content_agent import content_agent

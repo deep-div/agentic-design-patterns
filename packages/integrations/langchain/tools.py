@@ -2,7 +2,7 @@ import json
 
 from langchain_core.tools import tool
 
-from packages.integrations.langchain.citations import attach_citations
+from packages.integrations.shared.citations import attach_citations
 from packages.ingestion.search.query import search_hybrid
 from packages.ingestion.search.web import search_web
 from packages.ingestion.search.weather import get_weather

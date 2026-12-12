@@ -1,6 +1,6 @@
 from autogen_agentchat.agents import AssistantAgent
 
-from packages.integrations.autogen.citations import CITATION_INSTRUCTION
+from packages.integrations.shared.citations import CITATION_INSTRUCTION
 from packages.integrations.autogen.openai import streaming_llm
 from packages.integrations.autogen.tools import weather, web_search
 

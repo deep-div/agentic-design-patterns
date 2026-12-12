@@ -2,7 +2,7 @@ from autogen_agentchat.agents import AssistantAgent
 from autogen_core import CancellationToken
 from autogen_core.tools import FunctionTool
 
-from packages.integrations.autogen.citations import get_citation_record
+from packages.integrations.shared.citations import get_citation_record
 
 from .commerce_agent import commerce_agent
 from .content_agent import content_agent

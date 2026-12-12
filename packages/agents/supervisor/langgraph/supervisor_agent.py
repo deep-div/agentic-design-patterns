@@ -58,6 +58,7 @@ SUPERVISOR_TOOLS = [
     delegate_to_commerce_agent,
 ]
 
+# Create agent is a react loop between LLM and tool in langgraph
 supervisor = create_agent(
     model=streaming_llm,
     tools=SUPERVISOR_TOOLS,

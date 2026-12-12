@@ -26,6 +26,7 @@ CONTENT_AGENT_PROMPT = (
 
 CONTENT_AGENT_TOOLS = [search_books, search_papers, search_reports]
 
+# Create agent is a react loop between LLM and tool in langgraph
 content_agent = create_agent(
     model=llm,
     tools=CONTENT_AGENT_TOOLS,

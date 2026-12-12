@@ -22,6 +22,7 @@ FLIGHT_AGENT_PROMPT = (
 
 FLIGHT_AGENT_TOOLS = [search_flights]
 
+# Create agent is a react loop between LLM and tool in langgraph
 flight_agent = create_agent(
     model=llm,
     tools=FLIGHT_AGENT_TOOLS,

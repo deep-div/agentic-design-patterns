@@ -22,6 +22,7 @@ COMMERCE_AGENT_PROMPT = (
 
 COMMERCE_AGENT_TOOLS = [search_products]
 
+# Create agent is a react loop between LLM and tool in langgraph
 commerce_agent = create_agent(
     model=llm,
     tools=COMMERCE_AGENT_TOOLS,

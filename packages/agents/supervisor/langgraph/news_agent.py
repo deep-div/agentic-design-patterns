@@ -21,6 +21,7 @@ NEWS_AGENT_PROMPT = (
 
 NEWS_AGENT_TOOLS = [search_news]
 
+# Create agent is a react loop between LLM and tool in langgraph
 news_agent = create_agent(
     model=llm,
     tools=NEWS_AGENT_TOOLS,

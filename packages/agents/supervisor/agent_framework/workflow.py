@@ -68,8 +68,14 @@ def _iter_text_and_reasoning(update: Any) -> Iterator[tuple[str, str]]:
     """Normalize a streamed update's contents into ('text'|'reasoning', delta)
     pairs. Agent Framework streams a flat list of Content items per update;
     text deltas carry type 'text', model reasoning carries type
-    'text_reasoning'."""
+    'text_reasoning'. Each segment ends with a '.done' event that re-emits
+    the FULL accumulated text as one merge_mode='replace' content — skip
+    those, since every piece was already streamed via the preceding
+    merge_mode='append' deltas; otherwise the whole segment gets yielded a
+    second time as one big chunk right after being streamed incrementally."""
     for content in getattr(update, "contents", None) or []:
+        if getattr(content, "merge_mode", None) == "replace":
+            continue
         content_type = getattr(content, "type", None)
         text = getattr(content, "text", None)
         if not text:

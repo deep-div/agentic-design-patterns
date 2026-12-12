@@ -32,6 +32,15 @@ class LLMLoggingMiddleware(ChatMiddleware):
 
     async def process(self, context, call_next) -> None:
         self._log_request(context.messages)
+        if context.stream:
+            # context.result is a not-yet-consumed ResponseStream here —
+            # consuming it ourselves would race whoever actually drives the
+            # stream (the agent's function-calling loop). Hook into the
+            # finalized response instead, so we log once it's resolved
+            # regardless of who iterates it.
+            context.stream_result_hooks.append(self._log_response)
+            await call_next()
+            return
         await call_next()
         self._log_response(context.result)
 
@@ -162,6 +171,14 @@ def _tool_calls(message: Any) -> list[dict]:
     ]
 
 
+def _tool_results(message: Any) -> list[dict]:
+    return [
+        {"call_id": content.call_id, "result": content.result}
+        for content in getattr(message, "contents", None) or []
+        if getattr(content, "type", None) == "function_result"
+    ]
+
+
 def _has_text(message: Any) -> bool:
     return bool(getattr(message, "text", None))
 
@@ -173,6 +190,7 @@ def _dump_messages(messages: Any) -> str:
             "role": getattr(message, "role", None),
             "text": getattr(message, "text", None),
             "tool_calls": _tool_calls(message),
+            "tool_results": _tool_results(message),
         }
         dumped.append({k: v for k, v in entry.items() if v})
     return json.dumps(dumped, indent=2, default=str)

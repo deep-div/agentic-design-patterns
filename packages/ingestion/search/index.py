@@ -103,7 +103,7 @@ class SearchIndexer:
             record["vector"] = vector
 
         table = db.create_table(name, data=records, mode="overwrite")
-        table.create_index("text", config=FTS(), replace=True)
+        table.create_index("text", config=FTS(with_position=True), replace=True)
 
     def build_all(self) -> None:
         """Build a LanceDB table (BM25 + dense vector) for every dataset in datasets/."""

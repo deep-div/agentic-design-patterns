@@ -3,6 +3,7 @@ from typing import Literal
 from fastapi import APIRouter, Form, HTTPException
 from fastapi.responses import StreamingResponse
 
+from packages.core.logger import logger
 from packages.agents.supervisor.agent_framework.workflow import stream as agent_framework_supervisor_stream
 from packages.agents.supervisor.autogen.workflow import stream as autogen_supervisor_stream
 from packages.agents.supervisor.crewai.workflow import stream as crewai_supervisor_stream
@@ -51,14 +52,31 @@ async def stream_chat(
     patterns = STREAMERS.get(framework)
     agent_stream = patterns.get(pattern) if patterns else None
     if agent_stream is None:
+        logger.error(
+            "Chat stream configuration failed: framework=%s pattern=%s conversation_id=%s",
+            framework,
+            pattern,
+            conversation_id,
+        )
         raise HTTPException(
             status_code=400,
             detail=f"No '{pattern}' pattern registered for framework '{framework}'.",
         )
 
     async def event_source():
-        async for event in agent_stream(query, conversation_id):
-            yield f"data: {StreamEvent.from_raw(event).model_dump_json()}\n\n"
-        yield "data: [DONE]\n\n"
+        try:
+            async for event in agent_stream(query, conversation_id):
+                yield f"data: {StreamEvent.from_raw(event).model_dump_json()}\n\n"
+            yield "data: [DONE]\n\n"
+        except Exception:
+            logger.error(
+                "Chat stream failed: framework=%s pattern=%s conversation_id=%s query=%s",
+                framework,
+                pattern,
+                conversation_id,
+                query,
+                exc_info=True,
+            )
+            raise
 
     return StreamingResponse(event_source(), media_type="text/event-stream")

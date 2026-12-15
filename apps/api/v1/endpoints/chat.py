@@ -1,3 +1,4 @@
+import asyncio
 from typing import Literal
 
 from fastapi import APIRouter, Form, HTTPException
@@ -64,19 +65,35 @@ async def stream_chat(
         )
 
     async def event_source():
-        try:
-            async for event in agent_stream(query, conversation_id):
-                yield f"data: {StreamEvent.from_raw(event).model_dump_json()}\n\n"
-            yield "data: [DONE]\n\n"
-        except Exception:
-            logger.error(
-                "Chat stream failed: framework=%s pattern=%s conversation_id=%s query=%s",
-                framework,
-                pattern,
-                conversation_id,
-                query,
-                exc_info=True,
-            )
-            raise
+        queue: asyncio.Queue = asyncio.Queue()
+        _SENTINEL = object()
+
+        async def produce():
+            try:
+                async for event in agent_stream(query, conversation_id):
+                    await queue.put(event)
+            except Exception:
+                logger.error(
+                    "Chat stream failed: framework=%s pattern=%s conversation_id=%s query=%s",
+                    framework,
+                    pattern,
+                    conversation_id,
+                    query,
+                    exc_info=True,
+                )
+                await queue.put(_SENTINEL)
+                raise
+            else:
+                await queue.put(_SENTINEL)
+
+        task = asyncio.ensure_future(produce())
+        task.add_done_callback(lambda t: t.exception() if not t.cancelled() else None)
+
+        while True:
+            item = await asyncio.shield(queue.get())
+            if item is _SENTINEL:
+                break
+            yield f"data: {StreamEvent.from_raw(item).model_dump_json()}\n\n"
+        yield "data: [DONE]\n\n"
 
     return StreamingResponse(event_source(), media_type="text/event-stream")

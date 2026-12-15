@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Form, HTTPException
 from fastapi.concurrency import run_in_threadpool
@@ -11,19 +11,16 @@ router = APIRouter(prefix="/test", tags=["tests"])
 
 @router.post("/chat/streams")
 async def test_chat_streams(
-    framework: Literal[
-        "",
-        "langgraph",
-        "autogen",
-        "crewai",
-        "agent_framework",
-        "google_adk",
-    ] = Form(
-        "",
-    ),
-    pattern: Literal["", "supervisor", "swarm"] = Form(
-        "",
-    ),
+    framework: Optional[
+        Literal[
+            "langgraph",
+            "autogen",
+            "crewai",
+            "agent_framework",
+            "google_adk",
+        ]
+    ] = Form(None),
+    pattern: Optional[Literal["supervisor", "swarm"]] = Form(None),
 ) -> dict:
     """Run all checks, or only the selected framework/pattern combination."""
     try:

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ChevronDown, MessageSquarePlus, Pin, Search, Sparkles } from "lucide-react";
+import { ChevronDown, MessageSquarePlus, Search, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { ConversationItem } from "@/components/sidebar/ConversationItem";
@@ -15,7 +15,6 @@ interface SidebarProps {
   onSelect: (id: string) => void;
   onRename: (id: string, title: string) => void;
   onDelete: (id: string) => void;
-  onTogglePin: (id: string) => void;
 }
 
 export function Sidebar({
@@ -27,25 +26,15 @@ export function Sidebar({
   onSelect,
   onRename,
   onDelete,
-  onTogglePin,
 }: SidebarProps) {
   const [query, setQuery] = useState("");
   const [recentCollapsed, setRecentCollapsed] = useState(false);
 
-  const filtered = useMemo(() => {
+  const recent = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return conversations;
-    return conversations.filter((c) => c.title.toLowerCase().includes(q));
+    const filtered = q ? conversations.filter((c) => c.title.toLowerCase().includes(q)) : conversations;
+    return [...filtered].sort((a, b) => b.updatedAt - a.updatedAt);
   }, [conversations, query]);
-
-  const pinned = useMemo(
-    () => filtered.filter((c) => c.pinned).sort((a, b) => b.updatedAt - a.updatedAt),
-    [filtered],
-  );
-  const recent = useMemo(
-    () => filtered.filter((c) => !c.pinned).sort((a, b) => b.updatedAt - a.updatedAt),
-    [filtered],
-  );
 
   return (
     <aside className="flex h-full w-72 shrink-0 flex-col border-r border-border bg-sidebar">
@@ -78,28 +67,6 @@ export function Sidebar({
       </div>
 
       <div className="scrollbar-thin mt-2 flex-1 overflow-y-auto px-3 pb-3">
-        {pinned.length > 0 && (
-          <div className="mb-3">
-            <div className="flex items-center gap-1.5 px-2 pb-1 text-xs font-medium text-muted-foreground">
-              <Pin size={11} />
-              Pinned
-            </div>
-            <div className="flex flex-col gap-0.5">
-              {pinned.map((c) => (
-                <ConversationItem
-                  key={c.id}
-                  conversation={c}
-                  active={c.id === activeId}
-                  onSelect={() => onSelect(c.id)}
-                  onRename={(title) => onRename(c.id, title)}
-                  onDelete={() => onDelete(c.id)}
-                  onTogglePin={() => onTogglePin(c.id)}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
         <button
           type="button"
           onClick={() => setRecentCollapsed((v) => !v)}
@@ -119,10 +86,9 @@ export function Sidebar({
                 onSelect={() => onSelect(c.id)}
                 onRename={(title) => onRename(c.id, title)}
                 onDelete={() => onDelete(c.id)}
-                onTogglePin={() => onTogglePin(c.id)}
               />
             ))}
-            {recent.length === 0 && pinned.length === 0 && (
+            {recent.length === 0 && (
               <p className="px-2 py-4 text-center text-xs text-muted-foreground">
                 {query ? "No chats match your search." : "No conversations yet."}
               </p>

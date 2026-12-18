@@ -13,7 +13,6 @@ export default function App() {
     createConversation,
     selectConversation,
     renameConversation,
-    togglePin,
     deleteConversation,
     startExchange,
     patchAssistantMessage,
@@ -41,7 +40,6 @@ export default function App() {
         onSelect={selectConversation}
         onRename={renameConversation}
         onDelete={deleteConversation}
-        onTogglePin={togglePin}
       />
       <main className="flex min-w-0 flex-1 flex-col">
         <ChatView conversation={activeConversation} onSend={sendMessage} onStop={stop} isStreaming={isStreaming} />

@@ -27,18 +27,23 @@ export function useConversations() {
   );
 
   const createConversation = useCallback(() => {
+    const existingEmpty = conversations.find((c) => c.messages.length === 0);
+    if (existingEmpty) {
+      setActiveId(existingEmpty.id);
+      return existingEmpty.id;
+    }
+
     const conversation: Conversation = {
       id: crypto.randomUUID(),
       title: "New chat",
       messages: [],
-      pinned: false,
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
     setConversations((current) => [conversation, ...current]);
     setActiveId(conversation.id);
     return conversation.id;
-  }, []);
+  }, [conversations]);
 
   const selectConversation = useCallback((id: string) => {
     setActiveId(id);
@@ -50,10 +55,6 @@ export function useConversations() {
     setConversations((current) =>
       current.map((c) => (c.id === id ? { ...c, title: trimmed, updatedAt: Date.now() } : c)),
     );
-  }, []);
-
-  const togglePin = useCallback((id: string) => {
-    setConversations((current) => current.map((c) => (c.id === id ? { ...c, pinned: !c.pinned } : c)));
   }, []);
 
   const deleteConversation = useCallback(
@@ -181,7 +182,6 @@ export function useConversations() {
     createConversation,
     selectConversation,
     renameConversation,
-    togglePin,
     deleteConversation,
     startExchange,
     patchAssistantMessage,

@@ -232,3 +232,9 @@ __marimo__/
 
 # Storage
 storage
+
+# Node / frontend
+node_modules/
+.vite/
+npm-debug.log*
+*.tsbuildinfo

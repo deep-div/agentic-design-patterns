@@ -13,7 +13,7 @@ class StreamEvent(BaseModel):
     (typo'd type, wrong value shape) at serialization time instead of
     silently sending malformed SSE to the client."""
 
-    type: Literal["reasoning", "text", "final"]
+    type: Literal["reasoning", "text", "tool_call", "final"]
     value: str | FinalValue
 
     @classmethod

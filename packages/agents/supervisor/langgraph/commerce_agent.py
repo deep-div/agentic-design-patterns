@@ -4,12 +4,7 @@ from packages.integrations.shared.citations import CITATION_FIELD_INSTRUCTION
 from packages.integrations.langchain.openai import llm
 from packages.integrations.langchain.tools import search_products
 
-from ._middleware import (
-    LLMLoggingMiddleware,
-    MaxIterationsMiddleware,
-    ParallelToolCallsMiddleware,
-    SubAgentAnswer,
-)
+from ._middleware import LLMLoggingMiddleware, MaxIterationsMiddleware, SubAgentAnswer
 
 COMMERCE_AGENT_PROMPT = (
     "You are the commerce agent. You help with questions about products — "
@@ -30,7 +25,6 @@ commerce_agent = create_agent(
     response_format=SubAgentAnswer,
     middleware=[
         MaxIterationsMiddleware(max_iterations=2),
-        ParallelToolCallsMiddleware(),
         LLMLoggingMiddleware("commerce_agent"),
     ],
     name="commerce_agent",

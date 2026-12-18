@@ -3,8 +3,6 @@ from langchain.agents import create_agent
 from packages.agents.supervisor.langgraph._middleware import (
     LLMLoggingMiddleware,
     MaxIterationsMiddleware,
-    NoDuplicateToolCallsMiddleware,
-    ParallelToolCallsMiddleware,
 )
 from packages.integrations.shared.citations import CITATION_INSTRUCTION
 from packages.integrations.langchain.openai import streaming_llm
@@ -56,8 +54,6 @@ flight_agent = create_agent(
     system_prompt=FLIGHT_AGENT_PROMPT,
     middleware=[
         MaxIterationsMiddleware(max_iterations=3),
-        ParallelToolCallsMiddleware(),
-        NoDuplicateToolCallsMiddleware(),
         LLMLoggingMiddleware("flight_agent"),
     ],
     name="flight_agent",

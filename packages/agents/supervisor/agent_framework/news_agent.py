@@ -7,7 +7,6 @@ from packages.integrations.agent_framework.tools import search_news
 from ._middleware import (
     LLMLoggingMiddleware,
     MaxIterationsMiddleware,
-    ParallelToolCallsMiddleware,
     RunIterationScope,
     SubAgentAnswer,
 )
@@ -31,7 +30,6 @@ news_agent = Agent(
     middleware=[
         RunIterationScope(),
         MaxIterationsMiddleware(max_iterations=2),
-        ParallelToolCallsMiddleware(),
         LLMLoggingMiddleware("news_agent"),
     ],
     name="news_agent",

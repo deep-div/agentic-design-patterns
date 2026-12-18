@@ -6,12 +6,7 @@ from packages.integrations.shared.citations import CITATION_FIELD_INSTRUCTION
 from packages.integrations.crewai.openai import llm
 from packages.integrations.crewai.tools import search_products
 
-from ._middleware import (
-    LLMLoggingMiddleware,
-    MaxIterationsMiddleware,
-    ParallelToolCallsMiddleware,
-    SubAgentAnswer,
-)
+from ._middleware import LLMLoggingMiddleware, MaxIterationsMiddleware, SubAgentAnswer
 
 COMMERCE_AGENT_PROMPT = (
     "You are the commerce agent. You help with questions about products — "
@@ -26,7 +21,6 @@ COMMERCE_AGENT_TOOLS = [search_products]
 
 middleware = [
     MaxIterationsMiddleware(max_iterations=2, agent_name="commerce_agent"),
-    ParallelToolCallsMiddleware(agent_name="commerce_agent"),
     LLMLoggingMiddleware("commerce_agent"),
 ]
 

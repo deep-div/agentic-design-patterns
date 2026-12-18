@@ -11,12 +11,7 @@ from ._delegate import (
     delegate_to_news_agent,
     delegate_to_restaurant_agent,
 )
-from ._middleware import (
-    LLMLoggingMiddleware,
-    MaxIterationsMiddleware,
-    NoDuplicateToolCallsMiddleware,
-    ParallelToolCallsMiddleware,
-)
+from ._middleware import LLMLoggingMiddleware, MaxIterationsMiddleware
 
 SUPERVISOR_PROMPT = (
     "You are the supervisor agent. You have direct access to web_search "
@@ -65,8 +60,6 @@ supervisor = create_agent(
     system_prompt=SUPERVISOR_PROMPT,
     middleware=[
         MaxIterationsMiddleware(max_iterations=3),
-        ParallelToolCallsMiddleware(),
-        NoDuplicateToolCallsMiddleware(),
         LLMLoggingMiddleware("supervisor_agent"),
     ],
     name="supervisor",

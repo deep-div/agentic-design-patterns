@@ -7,7 +7,6 @@ from packages.integrations.agent_framework.tools import search_restaurants
 from ._middleware import (
     LLMLoggingMiddleware,
     MaxIterationsMiddleware,
-    ParallelToolCallsMiddleware,
     RunIterationScope,
     SubAgentAnswer,
 )
@@ -32,7 +31,6 @@ restaurant_agent = Agent(
     middleware=[
         RunIterationScope(),
         MaxIterationsMiddleware(max_iterations=2),
-        ParallelToolCallsMiddleware(),
         LLMLoggingMiddleware("restaurant_agent"),
     ],
     name="restaurant_agent",

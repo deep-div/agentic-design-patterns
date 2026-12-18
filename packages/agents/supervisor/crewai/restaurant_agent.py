@@ -6,12 +6,7 @@ from packages.integrations.shared.citations import CITATION_FIELD_INSTRUCTION
 from packages.integrations.crewai.openai import llm
 from packages.integrations.crewai.tools import search_restaurants
 
-from ._middleware import (
-    LLMLoggingMiddleware,
-    MaxIterationsMiddleware,
-    ParallelToolCallsMiddleware,
-    SubAgentAnswer,
-)
+from ._middleware import LLMLoggingMiddleware, MaxIterationsMiddleware, SubAgentAnswer
 
 RESTAURANT_AGENT_PROMPT = (
     "You are the restaurant agent. You help with questions about "
@@ -26,7 +21,6 @@ RESTAURANT_AGENT_TOOLS = [search_restaurants]
 
 middleware = [
     MaxIterationsMiddleware(max_iterations=2, agent_name="restaurant_agent"),
-    ParallelToolCallsMiddleware(agent_name="restaurant_agent"),
     LLMLoggingMiddleware("restaurant_agent"),
 ]
 

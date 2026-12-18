@@ -8,12 +8,7 @@ from packages.integrations.langchain.tools import (
     search_reports,
 )
 
-from ._middleware import (
-    LLMLoggingMiddleware,
-    MaxIterationsMiddleware,
-    ParallelToolCallsMiddleware,
-    SubAgentAnswer,
-)
+from ._middleware import LLMLoggingMiddleware, MaxIterationsMiddleware, SubAgentAnswer
 
 CONTENT_AGENT_PROMPT = (
     "You are the content agent. You help with questions about books, "
@@ -34,7 +29,6 @@ content_agent = create_agent(
     response_format=SubAgentAnswer,
     middleware=[
         MaxIterationsMiddleware(max_iterations=2),
-        ParallelToolCallsMiddleware(),
         LLMLoggingMiddleware("content_agent"),
     ],
     name="content_agent",

@@ -122,61 +122,6 @@ class MaxIterationsMiddleware:
             context.messages.append({"role": "user", "content": notice})
 
 
-class NoDuplicateToolCallsMiddleware:
-    """Within a single model turn, if the model calls the same tool more than
-    once in the same parallel batch, keep only the first call and drop the
-    rest. Calling the same tool again is still allowed on a later iteration —
-    this only prevents redundant repeats within one turn."""
-
-    def __init__(self, agent_name: str | None = None) -> None:
-        self._seen: dict[int, set[str]] = {}
-
-        @_hook(before_llm_call, agent_name)
-        def before_model(context: LLMCallHookContext) -> None:
-            self._seen[id(context.agent)] = set()
-            return None
-
-        @_hook(before_tool_call, agent_name)
-        def before_tool(context: ToolCallHookContext) -> bool | None:
-            return self._dedupe(context)
-
-    def _dedupe(self, context) -> bool | None:
-        seen = self._seen.setdefault(id(getattr(context, "agent", None)), set())
-        if context.tool_name in seen:
-            return False
-        seen.add(context.tool_name)
-        return None
-
-
-class ParallelToolCallsMiddleware:
-    """Enables parallel tool calls only when the request actually has more than
-    one tool bound at call time. Must run after MaxIterationsMiddleware (later
-    in the middleware list) so it sees the final request — otherwise the forced
-    tool-free final call would still carry parallel_tool_calls=True, which the
-    API rejects when no tools are present.
-    """
-
-    def __init__(self, agent_name: str | None = None) -> None:
-        @_hook(before_llm_call, agent_name)
-        def before_model(context: LLMCallHookContext) -> None:
-            self._maybe_enable_parallel(context)
-            return None
-
-    def _maybe_enable_parallel(self, context) -> None:
-        params = getattr(context.llm, "additional_params", None)
-        if params is None:
-            return
-        tools = getattr(context.agent, "tools", None) or []
-        # CrewAI reuses the same LLM object for the agent's later answer and
-        # structured-output calls. Only the first model turn is guaranteed to
-        # be a tool-selection request; carrying this flag into a tool-free
-        # request makes OpenAI reject the request.
-        if len(tools) > 1 and context.iterations == 0:
-            params["parallel_tool_calls"] = True
-        else:
-            params.pop("parallel_tool_calls", None)
-
-
 def _has_text(content: Any) -> bool:
     """True if content carries actual answer text, not just reasoning or
     function_call blocks. Plain chat-completions content is a str; Responses

@@ -3,8 +3,6 @@ from agent_framework import Agent
 from packages.agents.supervisor.agent_framework._middleware import (
     LLMLoggingMiddleware,
     MaxIterationsMiddleware,
-    NoDuplicateToolCallsMiddleware,
-    ParallelToolCallsMiddleware,
     RunIterationScope,
 )
 from packages.integrations.agent_framework.openai import STREAMING_DEFAULT_OPTIONS, chat_client
@@ -39,8 +37,6 @@ news_agent = Agent(
     middleware=[
         RunIterationScope(),
         MaxIterationsMiddleware(max_iterations=3),
-        ParallelToolCallsMiddleware(),
-        NoDuplicateToolCallsMiddleware(),
         LLMLoggingMiddleware("news_agent"),
     ],
     name="news_agent",

@@ -1,7 +1,7 @@
 import json
 from typing import Any, AsyncGenerator, Mapping, Optional, Sequence, Union
 
-from autogen_core import CancellationToken, FunctionCall
+from autogen_core import CancellationToken
 from autogen_core.models import (
     ChatCompletionClient,
     CreateResult,
@@ -131,106 +131,9 @@ class LoggingChatCompletionClient(ChatCompletionClient):
         await self._inner.close()
 
 
-class NoDuplicateToolCallsChatCompletionClient(ChatCompletionClient):
-    """Within a single model turn, if the model calls the same tool more
-    than once in the same parallel batch, keep only the first call and drop
-    the rest. Calling the same tool again is still allowed on a later
-    iteration — this only prevents redundant repeats within one turn. The
-    AutoGen equivalent of NoDuplicateToolCallsMiddleware, applied at the
-    model-client layer since AssistantAgent exposes no per-turn hook."""
-
-    def __init__(self, inner: ChatCompletionClient) -> None:
-        self._inner = inner
-
-    @staticmethod
-    def _dedupe(result: CreateResult) -> CreateResult:
-        content = result.content
-        if isinstance(content, str) or not all(isinstance(c, FunctionCall) for c in content):
-            return result
-        seen: set[str] = set()
-        deduped: list[FunctionCall] = []
-        for call in content:
-            if call.name in seen:
-                continue
-            seen.add(call.name)
-            deduped.append(call)
-        if len(deduped) == len(content):
-            return result
-        return result.model_copy(update={"content": deduped})
-
-    async def create(
-        self,
-        messages: Sequence[LLMMessage],
-        *,
-        tools: Sequence[Tool | ToolSchema] = [],
-        tool_choice: Union[Tool, str] = "auto",
-        json_output: Optional[Union[bool, type[BaseModel]]] = None,
-        extra_create_args: Mapping[str, Any] = {},
-        cancellation_token: Optional[CancellationToken] = None,
-    ) -> CreateResult:
-        result = await self._inner.create(
-            messages,
-            tools=tools,
-            tool_choice=tool_choice,
-            json_output=json_output,
-            extra_create_args=extra_create_args,
-            cancellation_token=cancellation_token,
-        )
-        return self._dedupe(result)
-
-    async def create_stream(
-        self,
-        messages: Sequence[LLMMessage],
-        *,
-        tools: Sequence[Tool | ToolSchema] = [],
-        tool_choice: Union[Tool, str] = "auto",
-        json_output: Optional[Union[bool, type[BaseModel]]] = None,
-        extra_create_args: Mapping[str, Any] = {},
-        cancellation_token: Optional[CancellationToken] = None,
-    ) -> AsyncGenerator[Union[str, CreateResult], None]:
-        async for chunk in self._inner.create_stream(
-            messages,
-            tools=tools,
-            tool_choice=tool_choice,
-            json_output=json_output,
-            extra_create_args=extra_create_args,
-            cancellation_token=cancellation_token,
-        ):
-            yield self._dedupe(chunk) if isinstance(chunk, CreateResult) else chunk
-
-    def actual_usage(self) -> RequestUsage:
-        return self._inner.actual_usage()
-
-    def total_usage(self) -> RequestUsage:
-        return self._inner.total_usage()
-
-    def count_tokens(self, messages: Sequence[LLMMessage], *, tools: Sequence[Tool | ToolSchema] = []) -> int:
-        return self._inner.count_tokens(messages, tools=tools)
-
-    def remaining_tokens(self, messages: Sequence[LLMMessage], *, tools: Sequence[Tool | ToolSchema] = []) -> int:
-        return self._inner.remaining_tokens(messages, tools=tools)
-
-    @property
-    def capabilities(self):
-        return self._inner.capabilities
-
-    @property
-    def model_info(self) -> ModelInfo:
-        return self._inner.model_info
-
-    async def close(self) -> None:
-        await self._inner.close()
-
-
 def with_middleware(client: ChatCompletionClient, agent_name: str) -> ChatCompletionClient:
-    """Wrap a model client with the full middleware stack, in the same
-    order as the LangGraph build's `middleware=[...]` list: dedupe first
-    (closest to the raw model output), then logging on the outside so it
-    logs what the agent actually receives."""
-    return LoggingChatCompletionClient(
-        NoDuplicateToolCallsChatCompletionClient(client),
-        agent_name,
-    )
+    """Wrap a model client with logging."""
+    return LoggingChatCompletionClient(client, agent_name)
 
 
 def _dump_messages(messages: Sequence[LLMMessage]) -> str:

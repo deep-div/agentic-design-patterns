@@ -110,62 +110,6 @@ class MaxIterationsMiddleware(AgentMiddleware):
 
 
 
-class NoDuplicateToolCallsMiddleware(AgentMiddleware):
-    """Within a single model turn, if the model calls the same tool more than
-    once in the same parallel batch, keep only the first call and drop the
-    rest. Calling the same tool again is still allowed on a later iteration —
-    this only prevents redundant repeats within one turn."""
-
-    def wrap_model_call(self, request, handler):
-        response = handler(request)
-        self._dedupe(response)
-        return response
-
-    async def awrap_model_call(self, request, handler):
-        response = await handler(request)
-        self._dedupe(response)
-        return response
-
-    def _dedupe(self, response) -> None:
-        for message in response.result:
-            tool_calls = getattr(message, "tool_calls", None)
-            if not tool_calls:
-                continue
-            seen: set[str] = set()
-            deduped = []
-            for tc in tool_calls:
-                if tc["name"] in seen:
-                    continue
-                seen.add(tc["name"])
-                deduped.append(tc)
-            if len(deduped) != len(tool_calls):
-                message.tool_calls = deduped
-
-
-class ParallelToolCallsMiddleware(AgentMiddleware):
-    """Enables parallel tool calls only when the request actually has more than
-    one tool bound at call time. Must run after MaxIterationsMiddleware (later
-    in the middleware=[...] list) so it sees the final, possibly tool-stripped
-    request — otherwise the forced tool-free final call would still carry
-    parallel_tool_calls=True, which the API rejects when no tools are present.
-    """
-
-    def wrap_model_call(self, request, handler):
-        request = self._maybe_enable_parallel(request)
-        return handler(request)
-
-    async def awrap_model_call(self, request, handler):
-        request = self._maybe_enable_parallel(request)
-        return await handler(request)
-
-    def _maybe_enable_parallel(self, request):
-        if len(request.tools) > 1:
-            return request.override(
-                model_settings={**request.model_settings, "parallel_tool_calls": True}
-            )
-        return request
-    
-
 def _has_text(content: Any) -> bool:
     """True if content carries actual answer text, not just reasoning or
     function_call blocks. Plain chat-completions content is a str; Responses

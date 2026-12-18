@@ -6,12 +6,7 @@ from packages.integrations.shared.citations import CITATION_FIELD_INSTRUCTION
 from packages.integrations.crewai.openai import llm
 from packages.integrations.crewai.tools import search_flights
 
-from ._middleware import (
-    LLMLoggingMiddleware,
-    MaxIterationsMiddleware,
-    ParallelToolCallsMiddleware,
-    SubAgentAnswer,
-)
+from ._middleware import LLMLoggingMiddleware, MaxIterationsMiddleware, SubAgentAnswer
 
 FLIGHT_AGENT_PROMPT = (
     "You are the flight agent. You help with flight-related questions — "
@@ -26,7 +21,6 @@ FLIGHT_AGENT_TOOLS = [search_flights]
 
 middleware = [
     MaxIterationsMiddleware(max_iterations=2, agent_name="flight_agent"),
-    ParallelToolCallsMiddleware(agent_name="flight_agent"),
     LLMLoggingMiddleware("flight_agent"),
 ]
 

@@ -10,12 +10,7 @@ from packages.integrations.crewai.tools import (
     search_reports,
 )
 
-from ._middleware import (
-    LLMLoggingMiddleware,
-    MaxIterationsMiddleware,
-    ParallelToolCallsMiddleware,
-    SubAgentAnswer,
-)
+from ._middleware import LLMLoggingMiddleware, MaxIterationsMiddleware, SubAgentAnswer
 
 CONTENT_AGENT_PROMPT = (
     "You are the content agent. You help with questions about books, "
@@ -30,7 +25,6 @@ CONTENT_AGENT_TOOLS = [search_books, search_papers, search_reports]
 
 middleware = [
     MaxIterationsMiddleware(max_iterations=2, agent_name="content_agent"),
-    ParallelToolCallsMiddleware(agent_name="content_agent"),
     LLMLoggingMiddleware("content_agent"),
 ]
 

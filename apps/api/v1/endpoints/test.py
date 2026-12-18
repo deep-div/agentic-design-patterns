@@ -13,14 +13,15 @@ router = APIRouter(prefix="/test", tags=["tests"])
 async def test_chat_streams(
     framework: Optional[
         Literal[
+            "",
             "langgraph",
             "autogen",
             "crewai",
             "agent_framework",
             "google_adk",
         ]
-    ] = Form(None),
-    pattern: Optional[Literal["supervisor", "swarm"]] = Form(None),
+    ] = Form(""),
+    pattern: Optional[Literal["", "supervisor", "swarm"]] = Form(""),
 ) -> dict:
     """Run all checks, or only the selected framework/pattern combination."""
     try:

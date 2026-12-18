@@ -14,18 +14,29 @@ from .restaurant_agent import restaurant_agent
 async def _delegate(agent: AssistantAgent, query: str) -> dict:
     """Run a sub-agent on a single self-contained task string, then reset
     it — sub-agents are stateless across delegations, each one only ever
-    sees the task string it's handed, never the rest of the conversation."""
-    result = await agent.run(task=query)
-    structured = result.messages[-1].content
-    await agent.on_reset(CancellationToken())
-    return {
-        "answer": structured.answer,
-        "citations": {
+    sees the task string it's handed, never the rest of the conversation.
+
+    Must always return rather than raise: this runs as a tool call inside
+    AssistantAgent's parallel tool execution, which has no exception
+    handling of its own — an unhandled error here would abort the whole
+    gather before a FunctionExecutionResult is recorded, leaving the
+    model's tool_call_id permanently unanswered and the next model call
+    rejected by the API."""
+    try:
+        result = await agent.run(task=query)
+        structured = result.messages[-1].content
+        citations = {
             cite_id: record
             for cite_id in structured.cite_ids
             if (record := get_citation_record(cite_id)) is not None
-        },
-    }
+        }
+        answer = structured.answer
+    except Exception as exc:
+        answer = f"This sub-agent failed to produce an answer: {exc}"
+        citations = {}
+    finally:
+        await agent.on_reset(CancellationToken())
+    return {"answer": answer, "citations": citations}
 
 
 async def _delegate_to_flight_agent(query: str) -> dict:

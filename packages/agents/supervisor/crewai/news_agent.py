@@ -6,12 +6,7 @@ from packages.integrations.shared.citations import CITATION_FIELD_INSTRUCTION
 from packages.integrations.crewai.openai import llm
 from packages.integrations.crewai.tools import search_news
 
-from ._middleware import (
-    LLMLoggingMiddleware,
-    MaxIterationsMiddleware,
-    ParallelToolCallsMiddleware,
-    SubAgentAnswer,
-)
+from ._middleware import LLMLoggingMiddleware, MaxIterationsMiddleware, SubAgentAnswer
 
 NEWS_AGENT_PROMPT = (
     "You are the news agent. You help with questions about news stories — "
@@ -25,7 +20,6 @@ NEWS_AGENT_TOOLS = [search_news]
 
 middleware = [
     MaxIterationsMiddleware(max_iterations=2, agent_name="news_agent"),
-    ParallelToolCallsMiddleware(agent_name="news_agent"),
     LLMLoggingMiddleware("news_agent"),
 ]
 

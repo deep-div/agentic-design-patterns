@@ -3,8 +3,6 @@ from langchain.agents import create_agent
 from packages.agents.supervisor.langgraph._middleware import (
     LLMLoggingMiddleware,
     MaxIterationsMiddleware,
-    NoDuplicateToolCallsMiddleware,
-    ParallelToolCallsMiddleware,
 )
 from packages.integrations.shared.citations import CITATION_INSTRUCTION
 from packages.integrations.langchain.openai import streaming_llm
@@ -56,8 +54,6 @@ restaurant_agent = create_agent(
     system_prompt=RESTAURANT_AGENT_PROMPT,
     middleware=[
         MaxIterationsMiddleware(max_iterations=3),
-        ParallelToolCallsMiddleware(),
-        NoDuplicateToolCallsMiddleware(),
         LLMLoggingMiddleware("restaurant_agent"),
     ],
     name="restaurant_agent",

@@ -4,12 +4,7 @@ from packages.integrations.shared.citations import CITATION_FIELD_INSTRUCTION
 from packages.integrations.langchain.openai import llm
 from packages.integrations.langchain.tools import search_news
 
-from ._middleware import (
-    LLMLoggingMiddleware,
-    MaxIterationsMiddleware,
-    ParallelToolCallsMiddleware,
-    SubAgentAnswer,
-)
+from ._middleware import LLMLoggingMiddleware, MaxIterationsMiddleware, SubAgentAnswer
 
 NEWS_AGENT_PROMPT = (
     "You are the news agent. You help with questions about news stories — "
@@ -29,7 +24,6 @@ news_agent = create_agent(
     response_format=SubAgentAnswer,
     middleware=[
         MaxIterationsMiddleware(max_iterations=2),
-        ParallelToolCallsMiddleware(),
         LLMLoggingMiddleware("news_agent"),
     ],
     name="news_agent",

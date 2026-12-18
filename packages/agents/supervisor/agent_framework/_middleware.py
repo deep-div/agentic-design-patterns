@@ -116,53 +116,6 @@ class MaxIterationsMiddleware(ChatMiddleware):
         _iteration_var.set(iteration + 1)
 
 
-class NoDuplicateToolCallsMiddleware(ChatMiddleware):
-    """Within a single model turn, if the model calls the same tool more than
-    once in the same parallel batch, keep only the first call and drop the
-    rest. Calling the same tool again is still allowed on a later iteration —
-    this only prevents redundant repeats within one turn."""
-
-    async def process(self, context, call_next) -> None:
-        await call_next()
-        self._dedupe(context.result)
-
-    @staticmethod
-    def _dedupe(result: Any) -> None:
-        messages = getattr(result, "messages", None)
-        if messages is None:
-            return
-        for message in messages:
-            contents = getattr(message, "contents", None)
-            if not contents:
-                continue
-            seen: set[str] = set()
-            deduped = []
-            for content in contents:
-                if getattr(content, "type", None) == "function_call":
-                    if content.name in seen:
-                        continue
-                    seen.add(content.name)
-                deduped.append(content)
-            if len(deduped) != len(contents):
-                message.contents = deduped
-
-
-class ParallelToolCallsMiddleware(ChatMiddleware):
-    """Enables parallel tool calls only when the request actually has more
-    than one tool bound at call time. Must run after MaxIterationsMiddleware
-    (later in the middleware=[...] list) so it sees the final, possibly
-    tool-stripped request — otherwise the forced tool-free final call would
-    still carry allow_multiple_tool_calls=True, which the API rejects when no
-    tools are present.
-    """
-
-    async def process(self, context, call_next) -> None:
-        tools = (context.options or {}).get("tools") or []
-        if isinstance(tools, (list, tuple)) and len(tools) > 1:
-            context.options = {**(context.options or {}), "allow_multiple_tool_calls": True}
-        await call_next()
-
-
 def _tool_calls(message: Any) -> list[dict]:
     return [
         {"name": content.name, "args": content.arguments}

@@ -11,7 +11,6 @@ from packages.integrations.agent_framework.tools import (
 from ._middleware import (
     LLMLoggingMiddleware,
     MaxIterationsMiddleware,
-    ParallelToolCallsMiddleware,
     RunIterationScope,
     SubAgentAnswer,
 )
@@ -36,7 +35,6 @@ content_agent = Agent(
     middleware=[
         RunIterationScope(),
         MaxIterationsMiddleware(max_iterations=2),
-        ParallelToolCallsMiddleware(),
         LLMLoggingMiddleware("content_agent"),
     ],
     name="content_agent",

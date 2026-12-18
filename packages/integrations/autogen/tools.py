@@ -1,7 +1,9 @@
+import functools
 import json
 
 from autogen_core.tools import FunctionTool
 
+from packages.core.logger import logger
 from packages.integrations.shared.citations import attach_citations
 from packages.ingestion.search.query import search_hybrid
 from packages.ingestion.search.web import search_web
@@ -18,6 +20,29 @@ MAX_QUERIES_PAPERS = 2
 MAX_QUERIES_PRODUCTS = 2
 MAX_QUERIES_REPORTS = 2
 MAX_QUERIES_RESTAURANTS = 2
+
+
+def _safe(fn):
+    """Catch any exception raised by a tool function and return an error
+    payload instead of propagating it. AutoGen's AssistantAgent executes
+    parallel tool calls with asyncio.gather and no exception handling of its
+    own — one tool raising aborts the whole batch before the *other* parallel
+    calls' results are ever recorded, leaving their tool_call_ids permanently
+    unanswered and the next model call rejected by the API."""
+
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        except Exception as exc:
+            logger.error(json.dumps({
+                "event": "tool call failed",
+                "tool": fn.__name__,
+                "error": str(exc),
+            }, default=str))
+            return [{"error": f"{fn.__name__} failed: {exc}"}]
+
+    return wrapper
 
 
 def _dedup_key(record: dict) -> str:
@@ -48,6 +73,7 @@ def _grouped_search(queries: list[str], dataset: str, max_queries: int) -> list[
     return groups
 
 
+@_safe
 def _web_search(query: str) -> list[dict]:
     return attach_citations(search_web(query, LIMIT))
 
@@ -68,6 +94,7 @@ web_search = FunctionTool(
 )
 
 
+@_safe
 def _weather(locations: list[str], days: int = 1) -> list[dict]:
     locations = locations[:MAX_QUERIES_WEATHER]
     return [get_weather(location, days) for location in locations]
@@ -91,6 +118,7 @@ weather = FunctionTool(
 )
 
 
+@_safe
 def _search_books(queries: list[str]) -> list[dict]:
     return _grouped_search(queries, "books", MAX_QUERIES_BOOKS)
 
@@ -112,6 +140,7 @@ search_books = FunctionTool(
 )
 
 
+@_safe
 def _search_flights(queries: list[str]) -> list[dict]:
     return _grouped_search(queries, "flights", MAX_QUERIES_FLIGHTS)
 
@@ -135,6 +164,7 @@ search_flights = FunctionTool(
 )
 
 
+@_safe
 def _search_news(queries: list[str]) -> list[dict]:
     return _grouped_search(queries, "news", MAX_QUERIES_NEWS)
 
@@ -158,6 +188,7 @@ search_news = FunctionTool(
 )
 
 
+@_safe
 def _search_papers(queries: list[str]) -> list[dict]:
     return _grouped_search(queries, "papers", MAX_QUERIES_PAPERS)
 
@@ -180,6 +211,7 @@ search_papers = FunctionTool(
 )
 
 
+@_safe
 def _search_products(queries: list[str]) -> list[dict]:
     return _grouped_search(queries, "products", MAX_QUERIES_PRODUCTS)
 
@@ -202,6 +234,7 @@ search_products = FunctionTool(
 )
 
 
+@_safe
 def _search_reports(queries: list[str]) -> list[dict]:
     return _grouped_search(queries, "reports", MAX_QUERIES_REPORTS)
 
@@ -224,6 +257,7 @@ search_reports = FunctionTool(
 )
 
 
+@_safe
 def _search_restaurants(queries: list[str]) -> list[dict]:
     return _grouped_search(queries, "restaurants", MAX_QUERIES_RESTAURANTS)
 

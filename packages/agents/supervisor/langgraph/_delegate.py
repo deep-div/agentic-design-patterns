@@ -10,16 +10,25 @@ from .restaurant_agent import restaurant_agent
 
 
 def _delegate(agent, query: str) -> dict:
-    result = agent.invoke({"messages": [{"role": "user", "content": query}]})
-    structured = result["structured_response"]
-    return {
-        "answer": structured.answer,
-        "citations": {
-            cite_id: record
-            for cite_id in structured.cite_ids
-            if (record := get_citation_record(cite_id)) is not None
-        },
-    }
+    """Must always return rather than raise: this runs as a tool call
+    alongside other parallel tool calls in the supervisor's turn. LangGraph's
+    ToolNode executes a batch concurrently — one tool raising can abort the
+    batch before the *other* calls' results are ever recorded, leaving their
+    tool_call_ids permanently unanswered and the next model call rejected by
+    the API."""
+    try:
+        result = agent.invoke({"messages": [{"role": "user", "content": query}]})
+        structured = result["structured_response"]
+        return {
+            "answer": structured.answer,
+            "citations": {
+                cite_id: record
+                for cite_id in structured.cite_ids
+                if (record := get_citation_record(cite_id)) is not None
+            },
+        }
+    except Exception as exc:
+        return {"answer": f"This sub-agent failed to produce an answer: {exc}", "citations": {}}
 
 
 @tool

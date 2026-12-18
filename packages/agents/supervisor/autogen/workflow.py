@@ -32,6 +32,15 @@ _conn.execute(
 _conn.commit()
 
 
+# supervisor is a module-level singleton; two conversations concurrently
+# on_reset/load_state/run-ing it would interleave on the same in-memory
+# model_context (e.g. one turn's tool_calls assistant message paired with
+# another turn's tool response), which OpenAI then rejects as malformed.
+# This lock makes restore->run->save strictly serial, one conversation at
+# a time.
+_supervisor_lock = asyncio.Lock()
+
+
 def _thread_id(conversation_id: str) -> str:
     return f"{_THREAD_PREFIX}{conversation_id}"
 
@@ -71,10 +80,11 @@ def run(query: str, conversation_id: str) -> str:
 
 
 async def _run_async(query: str, conversation_id: str) -> str:
-    await _restore(conversation_id)
-    result = await supervisor.run(task=query)
-    await _save_state(conversation_id, await supervisor.save_state())
-    return result.messages[-1].content
+    async with _supervisor_lock:
+        await _restore(conversation_id)
+        result = await supervisor.run(task=query)
+        await _save_state(conversation_id, await supervisor.save_state())
+        return result.messages[-1].content
 
 
 async def stream(query: str, conversation_id: str) -> AsyncIterator[dict[str, Any]]:
@@ -82,25 +92,27 @@ async def stream(query: str, conversation_id: str) -> AsyncIterator[dict[str, An
     already resolved to real links, then a final event with the fully
     collected answer."""
     reset_citations()
-    await _restore(conversation_id)
-    buffer = CitationStreamBuffer()
-    answer_parts: list[str] = []
+    async with _supervisor_lock:
+        await _restore(conversation_id)
+        buffer = CitationStreamBuffer()
+        answer_parts: list[str] = []
 
-    async for event in supervisor.run_stream(task=query):
-        if isinstance(event, ThoughtEvent):
-            yield {"type": "reasoning", "value": event.content}
-            continue
-        if not isinstance(event, ModelClientStreamingChunkEvent):
-            continue
-        text = buffer.feed(event.content)
+        async for event in supervisor.run_stream(task=query):
+            if isinstance(event, ThoughtEvent):
+                yield {"type": "reasoning", "value": event.content}
+                continue
+            if not isinstance(event, ModelClientStreamingChunkEvent):
+                continue
+            text = buffer.feed(event.content)
+            if text:
+                answer_parts.append(text)
+                yield {"type": "text", "value": text}
+
+        text = buffer.flush()
         if text:
             answer_parts.append(text)
             yield {"type": "text", "value": text}
 
-    text = buffer.flush()
-    if text:
-        answer_parts.append(text)
-        yield {"type": "text", "value": text}
+        await _save_state(conversation_id, await supervisor.save_state())
 
-    await _save_state(conversation_id, await supervisor.save_state())
     yield {"type": "final", "value": {"answer": "".join(answer_parts)}}

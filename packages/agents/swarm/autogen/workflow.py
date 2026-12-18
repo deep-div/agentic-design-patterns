@@ -60,8 +60,14 @@ termination = functools.reduce(
 ) | MaxMessageTermination(20)
 
 # The team itself is a module-level singleton (like the supervisor), so its
-# shared state is reset/restored per conversation_id on every run.
+# shared state is reset/restored per conversation_id on every run. Two
+# conversations resetting/restoring/running it concurrently would interleave
+# on the same in-memory team (the "running"/"already started" races, or
+# tool_call/tool_response pairs from different turns getting mixed into the
+# same model_context) — this lock makes runs against the shared team
+# strictly serial, one conversation's full restore->run->save at a time.
 team = Swarm(AGENTS, termination_condition=termination)
+_team_lock = asyncio.Lock()
 
 
 def _thread_id(conversation_id: str) -> str:
@@ -127,10 +133,11 @@ def run(query: str, conversation_id: str) -> str:
 
 
 async def _run_async(query: str, conversation_id: str) -> str:
-    await _restore(conversation_id)
-    result = await team.run(task=query)
-    await _save_state(conversation_id, await team.save_state())
-    return result.messages[-1].content
+    async with _team_lock:
+        await _restore(conversation_id)
+        result = await team.run(task=query)
+        await _save_state(conversation_id, await team.save_state())
+        return result.messages[-1].content
 
 
 async def stream(query: str, conversation_id: str) -> AsyncIterator[dict[str, Any]]:
@@ -138,25 +145,27 @@ async def stream(query: str, conversation_id: str) -> AsyncIterator[dict[str, An
     already resolved to real links, then a final event with the fully
     collected answer."""
     reset_citations()
-    await _restore(conversation_id)
-    buffer = CitationStreamBuffer()
-    answer_parts: list[str] = []
+    async with _team_lock:
+        await _restore(conversation_id)
+        buffer = CitationStreamBuffer()
+        answer_parts: list[str] = []
 
-    async for event in team.run_stream(task=query):
-        if isinstance(event, ThoughtEvent):
-            yield {"type": "reasoning", "value": event.content}
-            continue
-        if not isinstance(event, ModelClientStreamingChunkEvent):
-            continue
-        text = buffer.feed(event.content)
+        async for event in team.run_stream(task=query):
+            if isinstance(event, ThoughtEvent):
+                yield {"type": "reasoning", "value": event.content}
+                continue
+            if not isinstance(event, ModelClientStreamingChunkEvent):
+                continue
+            text = buffer.feed(event.content)
+            if text:
+                answer_parts.append(text)
+                yield {"type": "text", "value": text}
+
+        text = buffer.flush()
         if text:
             answer_parts.append(text)
             yield {"type": "text", "value": text}
 
-    text = buffer.flush()
-    if text:
-        answer_parts.append(text)
-        yield {"type": "text", "value": text}
+        await _save_state(conversation_id, await team.save_state())
 
-    await _save_state(conversation_id, await team.save_state())
     yield {"type": "final", "value": {"answer": "".join(answer_parts)}}

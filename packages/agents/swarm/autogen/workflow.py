@@ -12,6 +12,7 @@ from autogen_agentchat.conditions import MaxMessageTermination, TextMessageTermi
 from autogen_agentchat.messages import ModelClientStreamingChunkEvent, ThoughtEvent
 from autogen_agentchat.teams import Swarm
 
+from packages.core.logger import logger
 from packages.integrations.shared.citations import CitationStreamBuffer, reset_citations
 
 from .commerce_agent import commerce_agent
@@ -91,10 +92,34 @@ async def _restore(conversation_id: str) -> None:
     """Reset the shared team to a clean slate, then load this conversation's
     prior turns if any exist — the team instance is a module-level
     singleton, so each run must start from the right history."""
-    await team.reset()
+    await _reset_team()
     state = await _load_state(conversation_id)
     if state is not None:
         await team.load_state(state)
+
+
+async def _reset_team() -> None:
+    """Reset the shared Swarm, recovering from a stuck "running" flag if the
+    previous run never got the chance to clear it.
+
+    BaseGroupChat.run_stream sets self._is_running = True before entering
+    its own try/finally — if an earlier run raised during startup (e.g. the
+    embedded runtime failed to initialize) or its stream was abandoned
+    without being fully drained/closed (e.g. the client disconnected), that
+    flag is left stuck True forever, since team is a singleton shared by
+    every conversation. There is no public API to force-clear it, so this is
+    a deliberate, narrowly-scoped recovery for that one known failure mode —
+    not a general-purpose error suppression."""
+    try:
+        await team.reset()
+    except RuntimeError as exc:
+        if "must be stopped before it can be reset" not in str(exc):
+            raise
+        logger.warning(
+            "Swarm team was stuck in a running state; forcing a reset recovery."
+        )
+        team._is_running = False
+        await team.reset()
 
 
 def run(query: str, conversation_id: str) -> str:

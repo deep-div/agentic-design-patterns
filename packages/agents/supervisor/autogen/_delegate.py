@@ -1,3 +1,5 @@
+import asyncio
+
 from autogen_agentchat.agents import AssistantAgent
 from autogen_core import CancellationToken
 from autogen_core.tools import FunctionTool
@@ -17,11 +19,13 @@ async def _delegate(agent: AssistantAgent, query: str) -> dict:
     sees the task string it's handed, never the rest of the conversation.
 
     Must always return rather than raise: this runs as a tool call inside
-    AssistantAgent's parallel tool execution, which has no exception
-    handling of its own — an unhandled error here would abort the whole
-    gather before a FunctionExecutionResult is recorded, leaving the
-    model's tool_call_id permanently unanswered and the next model call
-    rejected by the API."""
+    AssistantAgent's tool execution, which has no exception handling of its
+    own — an unhandled error here would abort the gather before a
+    FunctionExecutionResult is recorded, leaving the model's tool_call_id
+    permanently unanswered and the next model call rejected by the API.
+    asyncio.CancelledError is a BaseException (not Exception) since Python
+    3.8, so it's caught explicitly too — otherwise a cancelled/timed-out
+    delegation would still slip through uncaught."""
     try:
         result = await agent.run(task=query)
         structured = result.messages[-1].content
@@ -31,7 +35,7 @@ async def _delegate(agent: AssistantAgent, query: str) -> dict:
             if (record := get_citation_record(cite_id)) is not None
         }
         answer = structured.answer
-    except Exception as exc:
+    except (Exception, asyncio.CancelledError) as exc:
         answer = f"This sub-agent failed to produce an answer: {exc}"
         citations = {}
     finally:

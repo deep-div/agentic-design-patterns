@@ -1,3 +1,4 @@
+import asyncio
 import functools
 import json
 
@@ -24,17 +25,20 @@ MAX_QUERIES_RESTAURANTS = 2
 
 def _safe(fn):
     """Catch any exception raised by a tool function and return an error
-    payload instead of propagating it. AutoGen's AssistantAgent executes
-    parallel tool calls with asyncio.gather and no exception handling of its
-    own — one tool raising aborts the whole batch before the *other* parallel
-    calls' results are ever recorded, leaving their tool_call_ids permanently
-    unanswered and the next model call rejected by the API."""
+    payload instead of propagating it. AutoGen's AssistantAgent executes tool
+    calls with asyncio.gather and no exception handling of its own — one tool
+    raising aborts the batch before the *other* calls' results (if any) are
+    ever recorded, leaving their tool_call_ids permanently unanswered and the
+    next model call rejected by the API. asyncio.CancelledError is a
+    BaseException (not Exception) since Python 3.8, so it's caught
+    explicitly too — otherwise a cancelled/timed-out call would still slip
+    through uncaught."""
 
     @functools.wraps(fn)
     def wrapper(*args, **kwargs):
         try:
             return fn(*args, **kwargs)
-        except Exception as exc:
+        except (Exception, asyncio.CancelledError) as exc:
             logger.error(json.dumps({
                 "event": "tool call failed",
                 "tool": fn.__name__,

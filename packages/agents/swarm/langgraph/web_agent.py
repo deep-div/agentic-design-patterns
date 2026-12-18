@@ -1,6 +1,7 @@
 from langchain.agents import create_agent
 
 from packages.agents.supervisor.langgraph._middleware import (
+    DisableParallelToolCallsMiddleware,
     LLMLoggingMiddleware,
     MaxIterationsMiddleware,
 )
@@ -56,6 +57,7 @@ web_agent = create_agent(
     system_prompt=WEB_AGENT_PROMPT,
     middleware=[
         MaxIterationsMiddleware(max_iterations=3),
+        DisableParallelToolCallsMiddleware(),
         LLMLoggingMiddleware("web_agent"),
     ],
     name="web_agent",

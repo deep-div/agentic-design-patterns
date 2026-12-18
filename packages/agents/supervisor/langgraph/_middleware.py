@@ -110,6 +110,37 @@ class MaxIterationsMiddleware(AgentMiddleware):
 
 
 
+class DisableParallelToolCallsMiddleware(AgentMiddleware):
+    """Forces parallel_tool_calls=False whenever a handoff tool (transfer_to_*)
+    is in the active toolset.
+
+    A handoff tool returns a Command(graph=Command.PARENT, ...) that jumps
+    straight to the peer agent's node, carrying only its own update. If the
+    model calls a handoff tool in parallel with a normal tool in the same
+    turn, the normal tool's ToolMessage is computed concurrently and never
+    makes it into the handoff's update (the handoff tool has no visibility
+    into sibling results) — it gets silently dropped, leaving that tool_call
+    permanently unanswered and the next model call rejected by the API with
+    'No tool output found for function call ...'. This is a structural
+    limitation of Command(graph=Command.PARENT), not something fixable in the
+    handoff tool itself, so parallel calls must never be offered to the model
+    when a handoff tool is available.
+    """
+
+    def wrap_model_call(self, request, handler):
+        return handler(self._maybe_disable_parallel(request))
+
+    async def awrap_model_call(self, request, handler):
+        return await handler(self._maybe_disable_parallel(request))
+
+    def _maybe_disable_parallel(self, request):
+        if any(getattr(t, "name", "").startswith("transfer_to_") for t in request.tools):
+            return request.override(
+                model_settings={**request.model_settings, "parallel_tool_calls": False}
+            )
+        return request
+
+
 def _has_text(content: Any) -> bool:
     """True if content carries actual answer text, not just reasoning or
     function_call blocks. Plain chat-completions content is a str; Responses

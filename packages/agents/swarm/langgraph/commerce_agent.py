@@ -1,6 +1,7 @@
 from langchain.agents import create_agent
 
 from packages.agents.supervisor.langgraph._middleware import (
+    DisableParallelToolCallsMiddleware,
     LLMLoggingMiddleware,
     MaxIterationsMiddleware,
 )
@@ -54,6 +55,7 @@ commerce_agent = create_agent(
     system_prompt=COMMERCE_AGENT_PROMPT,
     middleware=[
         MaxIterationsMiddleware(max_iterations=3),
+        DisableParallelToolCallsMiddleware(),
         LLMLoggingMiddleware("commerce_agent"),
     ],
     name="commerce_agent",

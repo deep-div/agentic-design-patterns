@@ -89,7 +89,7 @@ class _CappedFileHandler(logging.FileHandler):
 
 
 logger = logging.getLogger("service_logger")
-logger.setLevel(logging.INFO)
+logger.setLevel(logging.DEBUG)
 logger.propagate = False
 
 if not logger.handlers:

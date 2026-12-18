@@ -17,7 +17,10 @@ def _delegate(agent, query: str) -> dict:
     tool_call_ids permanently unanswered and the next model call rejected by
     the API."""
     try:
-        result = agent.invoke({"messages": [{"role": "user", "content": query}]})
+        result = agent.invoke(
+            {"messages": [{"role": "user", "content": query}]},
+            config={"tags": ["sub_agent_internal"]},
+        )
         structured = result["structured_response"]
         return {
             "answer": structured.answer,

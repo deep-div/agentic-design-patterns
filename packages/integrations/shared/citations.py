@@ -2,6 +2,8 @@ import contextvars
 import itertools
 import re
 
+from packages.core.logger import logger
+
 CITATION_MARKER_RE = re.compile(r"\[\[cite:([a-zA-Z0-9_\-]+)\]\]")
 
 CITATION_INSTRUCTION = (
@@ -46,6 +48,7 @@ def register_citation(record: dict, url_key: str = "url") -> str | None:
         return None
     cite_id = f"c{next(counter)}"
     store[cite_id] = record
+    # logger.debug("citation registered: %s -> %s", cite_id, record.get(url_key))
     return cite_id
 
 
@@ -89,6 +92,7 @@ class CitationStreamBuffer:
     def _resolve(self, cite_id: str) -> str:
         url = get_citation_url(cite_id)
         if not url:
+            # logger.debug("citation marker [[cite:%s]] has no registered mapping — dropping", cite_id)
             return ""
         index = self._cite_index.setdefault(cite_id, self._next_index)
         if index == self._next_index:
@@ -121,6 +125,11 @@ class CitationStreamBuffer:
         idx = buf.rfind("[")
         if idx == -1:
             return len(buf)
+        # A chunk can deliver both opening brackets together (e.g. ". [[");
+        # rfind only finds the last one, so walk back over the full run of
+        # consecutive "[" to hold back the whole potential marker prefix.
+        while idx > 0 and buf[idx - 1] == "[":
+            idx -= 1
         tail = buf[idx:]
         if len(tail) <= _MAX_PENDING_MARKER and _PARTIAL_MARKER_RE.match(tail):
             return idx

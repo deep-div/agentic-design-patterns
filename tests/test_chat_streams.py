@@ -11,7 +11,7 @@ CHAT_CONVERSATIONS = [
     {
         "name": "conversation_1",
         "queries": [
-            "Who is the author of the book *My Experiments with Truth*? Then do a web search to find other books by the same author.",
+            "Who is the author of the book My Experiments with Truth*? Then do a web search to find other books by the same author.",
             "Search news for Cold Wave Alert in catelog then also do a web search and give me result",
         ],
     },

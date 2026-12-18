@@ -103,6 +103,12 @@ async def stream(query: str, conversation_id: str) -> AsyncIterator[dict[str, An
     ):
         if event["event"] != "on_chat_model_stream":
             continue
+        # Nested sub-agent model calls (forced into structured JSON output by
+        # their own response_format) also surface here since astream_events
+        # traces the whole call tree, not just the supervisor's own model —
+        # _delegate.py tags those invocations so we can drop them.
+        if "sub_agent_internal" in event.get("tags", []):
+            continue
         content = event["data"]["chunk"].content
         for kind, delta in _iter_text_and_reasoning(content):
             if kind == "reasoning":

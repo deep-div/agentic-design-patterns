@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { loadConversations, saveConversations } from "@/lib/storage";
 import { truncate } from "@/lib/utils";
-import type { ChatMessage, Conversation } from "@/types/chat";
+import type { ChatMessage, Conversation, MessagePartType } from "@/types/chat";
 
 const PERSIST_DEBOUNCE_MS = 400;
 
@@ -70,6 +70,7 @@ export function useConversations() {
       id: crypto.randomUUID(),
       role: "user",
       text: query,
+      parts: [],
       status: "done",
       createdAt: Date.now(),
     };
@@ -78,6 +79,7 @@ export function useConversations() {
       role: "assistant",
       text: "",
       reasoning: "",
+      parts: [],
       status: "streaming",
       createdAt: Date.now(),
     };
@@ -114,16 +116,57 @@ export function useConversations() {
     [],
   );
 
-  const appendAssistantText = useCallback(
-    (conversationId: string, messageId: string, field: "text" | "reasoning", delta: string) => {
+  /** Replaces (or adds) the trailing text part with the server's final answer. */
+  const finalizeAssistantText = useCallback((conversationId: string, messageId: string, finalText: string) => {
+    setConversations((current) =>
+      current.map((c) => {
+        if (c.id !== conversationId) return c;
+        return {
+          ...c,
+          messages: c.messages.map((m) => {
+            if (m.id !== messageId) return m;
+            const parts = m.parts ?? [];
+            const last = parts[parts.length - 1];
+            const nextParts =
+              last && last.type === "text"
+                ? [...parts.slice(0, -1), { ...last, text: finalText }]
+                : [...parts, { id: crypto.randomUUID(), type: "text" as const, text: finalText }];
+            return { ...m, text: finalText, parts: nextParts };
+          }),
+        };
+      }),
+    );
+  }, []);
+
+  /**
+   * Appends an ordered chunk to the assistant message's part timeline.
+   * reasoning/text deltas merge into the last part when it's the same type
+   * (so consecutive tokens read as one flowing block); tool_call events are
+   * discrete labels and always start a new part, since each announces a
+   * distinct step rather than extending the previous one.
+   */
+  const appendMessagePart = useCallback(
+    (conversationId: string, messageId: string, type: MessagePartType, value: string) => {
       setConversations((current) =>
         current.map((c) => {
           if (c.id !== conversationId) return c;
           return {
             ...c,
-            messages: c.messages.map((m) =>
-              m.id === messageId ? { ...m, [field]: (m[field] ?? "") + delta } : m,
-            ),
+            messages: c.messages.map((m) => {
+              if (m.id !== messageId) return m;
+              const parts = m.parts ?? [];
+              const last = parts[parts.length - 1];
+              if (last && last.type === type && type !== "tool_call") {
+                return {
+                  ...m,
+                  parts: [...parts.slice(0, -1), { ...last, text: last.text + value }],
+                };
+              }
+              return {
+                ...m,
+                parts: [...parts, { id: crypto.randomUUID(), type, text: value }],
+              };
+            }),
           };
         }),
       );
@@ -142,6 +185,7 @@ export function useConversations() {
     deleteConversation,
     startExchange,
     patchAssistantMessage,
-    appendAssistantText,
+    appendMessagePart,
+    finalizeAssistantText,
   };
 }

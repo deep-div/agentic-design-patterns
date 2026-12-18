@@ -17,14 +17,16 @@ export default function App() {
     deleteConversation,
     startExchange,
     patchAssistantMessage,
-    appendAssistantText,
+    appendMessagePart,
+    finalizeAssistantText,
   } = useConversations();
 
   const { sendMessage, stop, isStreaming } = useSendMessage({
     activeId,
     createConversation,
     startExchange,
-    appendAssistantText,
+    appendMessagePart,
+    finalizeAssistantText,
     patchAssistantMessage,
   });
 

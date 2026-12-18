@@ -1,17 +1,18 @@
 import { useCallback, useRef, useState } from "react";
 import { streamChat } from "@/lib/api";
-import type { ChatMessage } from "@/types/chat";
+import type { ChatMessage, MessagePartType } from "@/types/chat";
 
 interface UseSendMessageArgs {
   activeId: string | null;
   createConversation: () => string;
   startExchange: (conversationId: string, query: string) => string;
-  appendAssistantText: (
+  appendMessagePart: (
     conversationId: string,
     messageId: string,
-    field: "text" | "reasoning",
-    delta: string,
+    type: MessagePartType,
+    value: string,
   ) => void;
+  finalizeAssistantText: (conversationId: string, messageId: string, finalText: string) => void;
   patchAssistantMessage: (conversationId: string, messageId: string, patch: Partial<ChatMessage>) => void;
 }
 
@@ -19,7 +20,8 @@ export function useSendMessage({
   activeId,
   createConversation,
   startExchange,
-  appendAssistantText,
+  appendMessagePart,
+  finalizeAssistantText,
   patchAssistantMessage,
 }: UseSendMessageArgs) {
   const [isStreaming, setIsStreaming] = useState(false);
@@ -47,10 +49,13 @@ export function useSendMessage({
           conversationId,
           signal: controller.signal,
           onEvent: (event) => {
-            if (typeof event.value === "string" && (event.type === "reasoning" || event.type === "text")) {
-              appendAssistantText(conversationId, assistantMessageId, event.type, event.value);
+            if (
+              typeof event.value === "string" &&
+              (event.type === "reasoning" || event.type === "text" || event.type === "tool_call")
+            ) {
+              appendMessagePart(conversationId, assistantMessageId, event.type, event.value);
             } else if (event.type === "final" && typeof event.value === "object") {
-              patchAssistantMessage(conversationId, assistantMessageId, { text: event.value.answer });
+              finalizeAssistantText(conversationId, assistantMessageId, event.value.answer);
             }
           },
         });
@@ -69,7 +74,15 @@ export function useSendMessage({
         abortRef.current = null;
       }
     },
-    [activeId, createConversation, startExchange, appendAssistantText, patchAssistantMessage, isStreaming],
+    [
+      activeId,
+      createConversation,
+      startExchange,
+      appendMessagePart,
+      finalizeAssistantText,
+      patchAssistantMessage,
+      isStreaming,
+    ],
   );
 
   return { sendMessage, stop, isStreaming };

@@ -1,10 +1,30 @@
 import { AlertTriangle, Sparkles } from "lucide-react";
 import { Markdown } from "@/components/chat/Markdown";
-import { ReasoningBlock } from "@/components/chat/ReasoningBlock";
-import type { ChatMessage } from "@/types/chat";
+import { ThinkingBlock } from "@/components/chat/ThinkingBlock";
+import type { ChatMessage, MessagePart } from "@/types/chat";
 
 interface MessageBubbleProps {
   message: ChatMessage;
+}
+
+type Segment = { kind: "thinking"; steps: MessagePart[] } | { kind: "text"; part: MessagePart };
+
+/** Groups consecutive reasoning/tool_call steps into one "Thinking" segment; text parts stay standalone. */
+function groupParts(parts: MessagePart[]): Segment[] {
+  const segments: Segment[] = [];
+  for (const part of parts) {
+    if (part.type === "text") {
+      segments.push({ kind: "text", part });
+      continue;
+    }
+    const last = segments[segments.length - 1];
+    if (last?.kind === "thinking") {
+      last.steps.push(part);
+    } else {
+      segments.push({ kind: "thinking", steps: [part] });
+    }
+  }
+  return segments;
 }
 
 function TypingDots() {
@@ -23,7 +43,8 @@ function TypingDots() {
 
 export function MessageBubble({ message }: MessageBubbleProps) {
   const isUser = message.role === "user";
-  const isStreamingEmpty = message.status === "streaming" && !message.text && !message.reasoning;
+  const parts = message.parts ?? [];
+  const isStreamingEmpty = message.status === "streaming" && parts.length === 0;
 
   if (isUser) {
     return (
@@ -35,18 +56,14 @@ export function MessageBubble({ message }: MessageBubbleProps) {
     );
   }
 
+  const segments = groupParts(parts);
+
   return (
     <div className="animate-fade-in flex gap-3">
       <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
         <Sparkles size={14} />
       </div>
-      <div className="min-w-0 flex-1">
-        {message.reasoning && (
-          <ReasoningBlock
-            reasoning={message.reasoning}
-            streaming={message.status === "streaming" && !message.text}
-          />
-        )}
+      <div className="min-w-0 flex-1 space-y-2">
         {message.status === "error" ? (
           <div className="flex items-center gap-1.5 text-sm text-destructive">
             <AlertTriangle size={14} />
@@ -55,7 +72,22 @@ export function MessageBubble({ message }: MessageBubbleProps) {
         ) : isStreamingEmpty ? (
           <TypingDots />
         ) : (
-          <Markdown text={message.text} />
+          segments.map((segment, index) => {
+            const isLastSegment = index === segments.length - 1;
+            const stillActive = message.status === "streaming" && isLastSegment;
+
+            if (segment.kind === "thinking") {
+              return (
+                <ThinkingBlock
+                  key={segment.steps[0].id}
+                  steps={segment.steps}
+                  active={stillActive}
+                  messageDone={message.status !== "streaming"}
+                />
+              );
+            }
+            return <Markdown key={segment.part.id} text={segment.part.text} />;
+          })
         )}
       </div>
     </div>

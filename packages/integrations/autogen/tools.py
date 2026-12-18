@@ -39,7 +39,7 @@ def _safe(fn):
         try:
             return fn(*args, **kwargs)
         except (Exception, asyncio.CancelledError) as exc:
-            logger.error(json.dumps({
+            logger.warning(json.dumps({
                 "event": "tool call failed",
                 "tool": fn.__name__,
                 "error": str(exc),

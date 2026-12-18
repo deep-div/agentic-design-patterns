@@ -171,13 +171,6 @@ def run_chat_stream_checks(
             for item in api_results
             if not any(query["streams"] for query in item["queries"])
         ],
-        # Reasoning is optional for individual questions. One reasoning event
-        # in any question is enough for the API to pass this check.
-        "no_reasoning": [
-            label(item)
-            for item in api_results
-            if not any(query["reasoning"] for query in item["queries"])
-        ],
         "no_text": [
             label(item)
             for item in api_results
@@ -196,9 +189,18 @@ def run_chat_stream_checks(
     }
     failures = {check: apis for check, apis in failures.items() if apis}
 
+    # Informational only: some frameworks/patterns never emit a reasoning
+    # event by design, so this doesn't affect pass/fail status.
+    no_reasoning = [
+        label(item)
+        for item in api_results
+        if not any(query["reasoning"] for query in item["queries"])
+    ]
+
     return {
         "status": "failed" if failures else "passed",
         "failures": failures,
+        "no_reasoning": no_reasoning,
     }
 
 

@@ -24,6 +24,15 @@ DB_PATH = STORAGE_DIR / "conversations.sqlite"
 # in the checkpointer's thread_id namespace.
 _THREAD_PREFIX = "langgraph:supervisor:"
 
+TOOL_LABELS = {
+    "web_search": "Searching the web",
+    "weather": "Checking the weather",
+    "delegate_to_flight_agent": "Checking flights",
+    "delegate_to_content_agent": "Researching books & papers",
+    "delegate_to_news_agent": "Checking the news",
+    "delegate_to_restaurant_agent": "Finding restaurants",
+    "delegate_to_commerce_agent": "Searching products",
+}
 
 def _thread_id(conversation_id: str) -> str:
     return f"{_THREAD_PREFIX}{conversation_id}"
@@ -89,9 +98,9 @@ def _iter_text_and_reasoning(content: Any) -> Iterator[tuple[str, str]]:
 
 
 async def stream(query: str, conversation_id: str) -> AsyncIterator[dict[str, Any]]:
-    """Stream the supervisor's reasoning headlines and answer text, markers
-    already resolved to real links, then a final event with the fully
-    collected answer."""
+    """Stream the supervisor's reasoning headlines, tool/sub-agent calls, and
+    answer text, markers already resolved to real links, then a final event
+    with the fully collected answer."""
     reset_citations()
     config = {"configurable": {"thread_id": _thread_id(conversation_id)}}
     buffer = CitationStreamBuffer()
@@ -101,7 +110,19 @@ async def stream(query: str, conversation_id: str) -> AsyncIterator[dict[str, An
     async for event in async_workflow.astream_events(
         {"messages": [{"role": "user", "content": query}]}, config, version="v2"
     ):
-        if event["event"] != "on_chat_model_stream":
+        kind_event = event["event"]
+
+        if kind_event == "on_tool_start":
+            # Nested sub-agent tool calls fire their own on_tool_start events too
+            # (e.g. the sub-agent's own web_search), so only surface top-level
+            # supervisor tool calls — those aren't tagged sub_agent_internal.
+            if "sub_agent_internal" in event.get("tags", []):
+                continue
+            label = TOOL_LABELS.get(event["name"], event["name"])
+            yield {"type": "tool_call", "value": label}
+            continue
+
+        if kind_event != "on_chat_model_stream":
             continue
         # Nested sub-agent model calls (forced into structured JSON output by
         # their own response_format) also surface here since astream_events

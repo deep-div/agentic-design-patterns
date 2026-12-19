@@ -1,6 +1,6 @@
 from agent_framework import Agent
 
-from packages.agents.supervisor.agent_framework._middleware import (
+from _middleware import (
     LLMLoggingMiddleware,
     MaxIterationsMiddleware,
     RunIterationScope,

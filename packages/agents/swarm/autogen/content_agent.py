@@ -1,6 +1,6 @@
 from autogen_agentchat.agents import AssistantAgent
 
-from packages.agents.supervisor.autogen._middleware import with_middleware
+from ._middleware import with_middleware
 from packages.integrations.autogen.openai import streaming_llm
 from packages.integrations.autogen.tools import search_books, search_papers, search_reports
 from packages.integrations.shared.citations import CITATION_INSTRUCTION

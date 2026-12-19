@@ -1,6 +1,6 @@
 from langchain.agents import create_agent
 
-from packages.agents.supervisor.langgraph._middleware import (
+from ._middleware import (
     DisableParallelToolCallsMiddleware,
     LLMLoggingMiddleware,
     MaxIterationsMiddleware,

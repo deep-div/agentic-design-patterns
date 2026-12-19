@@ -22,7 +22,7 @@ DB_PATH = STORAGE_DIR / "conversations.sqlite"
 # All frameworks/patterns share one conversations.sqlite file, so the same
 # raw conversation_id used against two different frameworks must not collide
 # in the checkpointer's thread_id namespace.
-_THREAD_PREFIX = "langgraph:supervisor:"
+_THREAD_PREFIX = "langgraph:hierarchical:"
 
 TOOL_LABELS = {
     "web_search": "Searching the web",

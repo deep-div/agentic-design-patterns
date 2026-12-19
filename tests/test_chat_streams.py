@@ -20,6 +20,7 @@ CHAT_CONVERSATIONS = [
 CHAT_VARIANTS = [
     ("langgraph", "supervisor"),
     ("langgraph", "swarm"),
+    ("langgraph", "hierarchical"),
     ("autogen", "supervisor"),
     ("autogen", "swarm"),
     ("crewai", "supervisor"),

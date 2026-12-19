@@ -97,7 +97,7 @@ export function Sidebar({
         )}
       </div>
 
-      <div className="border-t border-border p-2">
+      <div className="p-2">
         <ThemeToggle theme={theme} onToggle={onToggleTheme} />
       </div>
     </aside>

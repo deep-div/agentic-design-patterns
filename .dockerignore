@@ -1,0 +1,16 @@
+.git
+.github
+.claude
+.venv
+.logs
+__pycache__
+*.py[cod]
+*.sqlite-shm
+*.sqlite-wal
+
+.env
+*.env
+
+apps/frontend/node_modules
+apps/frontend/dist
+apps/frontend/.claude

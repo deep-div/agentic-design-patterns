@@ -54,7 +54,7 @@ export function Sidebar({
         </button>
       </div>
 
-      <div className="px-3 pt-3">
+      <div className="px-3 pt-5">
         <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1.5">
           <Search size={14} className="shrink-0 text-muted-foreground" />
           <input
@@ -66,11 +66,11 @@ export function Sidebar({
         </div>
       </div>
 
-      <div className="scrollbar-thin mt-2 flex-1 overflow-y-auto px-3 pb-3">
+      <div className="scrollbar-thin mt-5 flex-1 overflow-y-auto px-3 pb-3">
         <button
           type="button"
           onClick={() => setRecentCollapsed((v) => !v)}
-          className="flex w-full cursor-pointer items-center gap-1 px-2 pb-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+          className="flex w-full cursor-pointer items-center gap-1 px-2 pb-3 text-xs font-medium text-muted-foreground hover:text-foreground"
         >
           <ChevronDown size={13} className={cn("transition-transform", recentCollapsed && "-rotate-90")} />
           Recent

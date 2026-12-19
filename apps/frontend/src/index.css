@@ -4,20 +4,22 @@
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 
-  --color-background: #ffffff;
-  --color-sidebar: #f7f5fc;
-  --color-foreground: #1e1b4b;
-  --color-muted: #ece9f7;
-  --color-muted-foreground: #64748b;
-  --color-border: #e5e1f5;
+  --color-background: #fbfaff;
+  --color-sidebar: #f7f5ff;
+  --color-foreground: #171b3a;
+  --color-muted: #f3efff;
+  --color-muted-foreground: #66708f;
+  --color-border: #e7e1fa;
   --color-card: #ffffff;
-  --color-card-foreground: #1e1b4b;
+  --color-card-foreground: #171b3a;
+  --color-selected: #eee8ff;
 
-  --color-primary: #7c3aed;
+  --color-primary: #7546f5;
   --color-primary-foreground: #ffffff;
-  --color-primary-hover: #6d28d9;
-  --color-accent: #0891b2;
-  --color-ring: #7c3aed;
+  --color-primary-hover: #6535e8;
+  --color-accent: #a855f7;
+  --color-secondary-purple: #8b5cf6;
+  --color-ring: #7546f5;
   --color-destructive: #dc2626;
   --color-destructive-foreground: #ffffff;
 

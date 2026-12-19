@@ -76,7 +76,7 @@ export function ConversationItem({
     <div
       className={cn(
         "group relative flex items-center rounded-lg transition-colors",
-        active ? "bg-muted" : "hover:bg-muted/70",
+        active ? "bg-selected" : "hover:bg-muted/70",
       )}
     >
       <button

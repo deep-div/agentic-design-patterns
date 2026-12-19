@@ -1,6 +1,6 @@
 from agent_framework import Agent
 
-from _middleware import (
+from ._middleware import (
     LLMLoggingMiddleware,
     MaxIterationsMiddleware,
     RunIterationScope,

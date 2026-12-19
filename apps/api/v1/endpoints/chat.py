@@ -5,6 +5,7 @@ from fastapi import APIRouter, Form, HTTPException
 from fastapi.responses import StreamingResponse
 
 from packages.core.logger import logger
+from packages.agents.hierarchical.agent_framework.workflow import stream as agent_framework_hierarchical_stream
 from packages.agents.hierarchical.langgraph.workflow import stream as langgraph_hierarchical_stream
 from packages.agents.supervisor.agent_framework.workflow import stream as agent_framework_supervisor_stream
 from packages.agents.supervisor.autogen.workflow import stream as autogen_supervisor_stream
@@ -37,6 +38,7 @@ STREAMERS = {
     "agent_framework": {
         "supervisor": agent_framework_supervisor_stream,
         "swarm": agent_framework_swarm_stream,
+        "hierarchical": agent_framework_hierarchical_stream,
     },
     "google_adk": {
         "supervisor": google_adk_supervisor_stream,

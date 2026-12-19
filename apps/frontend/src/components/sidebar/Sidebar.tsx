@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ChevronDown, MessageSquarePlus, Search, Sparkles } from "lucide-react";
+import { ChevronDown, MessageSquarePlus, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { ConversationItem } from "@/components/sidebar/ConversationItem";
@@ -39,7 +39,6 @@ export function Sidebar({
   return (
     <aside className="flex h-full w-72 shrink-0 flex-col border-r border-border bg-sidebar">
       <div className="flex items-center gap-2 px-4 pt-4 pb-2">
-        <Sparkles size={18} className="text-primary" />
         <span className="text-sm font-semibold text-foreground">Agentic Chat</span>
       </div>
 

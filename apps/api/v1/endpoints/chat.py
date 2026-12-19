@@ -93,11 +93,22 @@ async def stream_chat(
         task = asyncio.ensure_future(produce())
         task.add_done_callback(lambda t: t.exception() if not t.cancelled() else None)
 
-        while True:
-            item = await asyncio.shield(queue.get())
-            if item is _SENTINEL:
-                break
-            yield f"data: {StreamEvent.from_raw(item).model_dump_json()}\n\n"
+        try:
+            while True:
+                item = await asyncio.shield(queue.get())
+                if item is _SENTINEL:
+                    break
+                yield f"data: {StreamEvent.from_raw(item).model_dump_json()}\n\n"
+        except Exception:
+            logger.error(
+                "Chat stream consumer failed: framework=%s pattern=%s conversation_id=%s query=%s",
+                framework,
+                pattern,
+                conversation_id,
+                query,
+                exc_info=True,
+            )
+            raise
         yield "data: [DONE]\n\n"
 
     return StreamingResponse(event_source(), media_type="text/event-stream")

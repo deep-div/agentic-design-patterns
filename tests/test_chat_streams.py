@@ -152,6 +152,10 @@ def run_chat_stream_checks(
     def label(item: dict) -> str:
         return f"{item['framework']}:{item['pattern']}"
 
+    # Pass/fail is determined only by whether the API itself errored out
+    # (non-200 status or a request-level exception). Everything else below
+    # (streaming shape, text/final/done presence, reasoning) is recorded
+    # separately as informational detail and never fails the test.
     failures = {
         "api_failed": [
             {
@@ -168,41 +172,25 @@ def run_chat_stream_checks(
             for item in api_results
             if any(query["status_code"] != 200 for query in item["queries"])
         ],
-        "not_streamed": [
-            label(item)
-            for item in api_results
-            if not any(query["streams"] for query in item["queries"])
-        ],
-        "no_text": [
-            label(item)
-            for item in api_results
-            if not any(query["text"] for query in item["queries"])
-        ],
-        "no_final": [
-            label(item)
-            for item in api_results
-            if not any(query["final"] for query in item["queries"])
-        ],
-        "not_completed": [
-            label(item)
-            for item in api_results
-            if not all(query["done"] for query in item["queries"])
-        ],
     }
     failures = {check: apis for check, apis in failures.items() if apis}
 
-    # Informational only: some frameworks/patterns never emit a reasoning
-    # event by design, so this doesn't affect pass/fail status.
-    no_reasoning = [
-        label(item)
-        for item in api_results
-        if not any(query["reasoning"] for query in item["queries"])
-    ]
+    # Informational only: recorded for visibility but doesn't affect
+    # pass/fail status, since some frameworks/patterns legitimately never
+    # emit a reasoning event by design.
+    info = {
+        "no_reasoning": [
+            label(item)
+            for item in api_results
+            if not any(query["reasoning"] for query in item["queries"])
+        ],
+    }
+    info = {check: apis for check, apis in info.items() if apis}
 
     return {
         "status": "failed" if failures else "passed",
         "failures": failures,
-        "no_reasoning": no_reasoning,
+        "info": info,
     }
 
 

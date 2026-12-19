@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertTriangle, Check, Copy, Sparkles } from "lucide-react";
+import { AlertTriangle, Check, Copy } from "lucide-react";
 import { Markdown } from "@/components/chat/Markdown";
 import { ThinkingBlock } from "@/components/chat/ThinkingBlock";
 import type { ChatMessage, MessagePart } from "@/types/chat";
@@ -79,11 +79,8 @@ export function MessageBubble({ message }: MessageBubbleProps) {
   const segments = groupParts(parts);
 
   return (
-    <div className="animate-fade-in flex gap-3">
-      <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-        <Sparkles size={14} />
-      </div>
-      <div className="min-w-0 flex-1 select-text space-y-2">
+    <div className="animate-fade-in">
+      <div className="min-w-0 select-text space-y-2">
         {message.status === "error" ? (
           <div className="flex items-center gap-1.5 text-sm text-destructive">
             <AlertTriangle size={14} />

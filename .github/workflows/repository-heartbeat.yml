@@ -1,0 +1,21 @@
+name: Repository heartbeat
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  heartbeat:
+    name: Say hello
+    runs-on: ubuntu-latest
+    steps:
+      - name: Print repository heartbeat
+        run: |
+          echo "Repository heartbeat received."
+          echo "Repository: ${{ github.repository }}"
+          echo "Ref: ${{ github.ref }}"
+          echo "Event: ${{ github.event_name }}"
+          echo "Nothing else to do today."

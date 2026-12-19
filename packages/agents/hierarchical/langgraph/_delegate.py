@@ -7,7 +7,8 @@ from .content_agent import content_agent
 from .flight_agent import flight_agent
 from .news_agent import news_agent
 from .restaurant_agent import restaurant_agent
-
+from .supervisor_info_agent import info_supervisor  
+from .supervisor_travel_agent import travel_supervisor  
 
 def _delegate(agent, query: str) -> dict:
     """Must always return rather than raise: this runs as a tool call
@@ -62,13 +63,6 @@ def delegate_to_restaurant_agent(query: str) -> dict:
 def delegate_to_commerce_agent(query: str) -> dict:
     """Delegate a product/commerce-related question to the commerce agent."""
     return _delegate(commerce_agent, query)
-
-
-# Imported down here, after the leaf delegate tools above are defined, since
-# the travel/info supervisors import those same tools from this module —
-# importing them any earlier would be a circular import.
-from .supervisor_info_agent import info_supervisor  # noqa: E402
-from .supervisor_travel_agent import travel_supervisor  # noqa: E402
 
 
 @tool
